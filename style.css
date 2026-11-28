@@ -64,3 +64,21 @@ main{flex:999 1 560px;min-width:0;padding:12px 12px 48px 24px}
 .form .btn{border:1px solid #000;padding:8px 14px;align-self:flex-start}
 .form .btn:hover{background:#000;color:#fff}
 .note{font-size:13px;color:#555}
+
+/* v0.2 */
+.tabs a{color:#A0A0A0}.tabs a.on{color:#000}.tabs a:hover{text-decoration:none;color:#000}
+.box.add{font-size:28px;color:#A0A0A0;border-style:dashed}
+.box .boxtext{padding:6px;font-size:12px;color:#333}
+.vis{font-size:11px;color:#777;border:1px solid #bbb;padding:0 4px;white-space:nowrap}
+.type.plain{color:#000}.type.plain:hover{text-decoration:none}.type.plain:hover .k{text-decoration:underline;text-underline-offset:3px}
+.type .body{font-size:14px;color:#333}
+.entry{max-width:720px;display:flex;flex-direction:column;gap:16px;padding-top:12px}
+.entry .hero{max-width:100%;border:1px solid #000}
+.entry .video{position:relative;aspect-ratio:16/9}.entry .video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.entry .text{white-space:pre-wrap;line-height:1.9}
+.form.wide{max-width:720px}
+.form label{display:flex;flex-direction:column;gap:2px;font-size:13px;color:#555}
+.form label input,.form label select,.form label textarea{color:#000;font-size:16px}
+.form textarea{border:1px solid #000;padding:8px;resize:vertical}
+.btns{display:flex;gap:16px;align-items:center}
+.btn.danger{border-color:#999;color:#555}
