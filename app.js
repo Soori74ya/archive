@@ -104,9 +104,9 @@ const titleOf = (e) => (e.title_en ? L(esc(e.title || e.title_en), esc(e.title_e
 // ---------- 공통 틀 ----------
 function aside(current, opts = {}) {
   const sub = {
-    research: TYPES.research.map(([k, , en]) => `<a href="#/research?t=${k}">${en}</a>`).join(''),
-    practice: SUBS.map(([k, , en]) => `<a href="#/practice?s=${k}">${en}</a>`).join(''),
-    references: TYPES.reference.map(([k, , en]) => `<a href="#/references?t=${k}">${esc(en)}</a>`).join(''),
+    research: TYPES.research.map(([k, ko, en]) => `<a href="#/research?t=${k}">${L(ko, en)}</a>`).join(''),
+    practice: SUBS.map(([k, ko, en]) => `<a href="#/practice?s=${k}">${L(ko, en)}</a>`).join(''),
+    references: TYPES.reference.map(([k, ko, en]) => `<a href="#/references?t=${k}">${L(esc(ko), esc(en))}</a>`).join(''),
   };
   const nav = MENU.map(([k, ko, en]) => `<div class="mg${k === current ? ' on' : ''}"><a href="#/${k}">${ko} ${en}</a>${sub[k] ? `<div class="sub">${sub[k]}</div>` : ''}</div>`).join('');
   const pub = (ALL || []).filter((e) => e.visibility === '공개').length;
@@ -152,13 +152,20 @@ const sortDate = (a, b) => String(b.date || '').localeCompare(String(a.date || '
 
 // ---------- 화면들 ----------
 async function homePage() {
-  const list = (await all()).filter((e) => e.visibility === '공개' && (e.body || '').trim() && ['research', 'practice'].includes(e.kind));
+  // 공개 기록 하나를 골라 첫 화면에 띄운다: 이미지가 있으면 이미지, 영상이면 영상 화면, 없으면 글 한 줄
+  const list = (await all()).filter((e) => e.visibility === '공개' && ['research', 'practice'].includes(e.kind) && (autoThumb(e) || (e.body || '').trim()));
   let main = '';
   if (list.length) {
     const e = list[Math.floor(Math.random() * list.length)];
-    const body = lang === 'en' && e.body_en ? e.body_en : e.body;
-    const s = body.split(/(?<=[.!?。”"])\s+|\n/)[0].slice(0, 160);
-    main = `<div class="oneline"><a href="#/e/${enc(e.id)}"><span class="s">${esc(s)}</span><span class="m">${esc(typeEn(e.type))} · ${e.work ? workName(e.work) + ' · ' : ''}${esc(e.date || '')} →</span></a></div>`;
+    const meta = `<span class="m">${esc(typeEn(e.type))} · ${e.work ? workName(e.work) + ' · ' : ''}${esc(e.date || '')} →</span>`;
+    const t = autoThumb(e);
+    if (t) {
+      main = `<div class="oneline"><a href="#/e/${enc(e.id)}" class="oneimg"><span class="pic"><img src="${esc(t)}" alt="">${isVideo(e) ? '<span class="play">▶</span>' : ''}</span><span class="cap">${titleOf(e)}</span>${meta}</a></div>`;
+    } else {
+      const body = lang === 'en' && e.body_en ? e.body_en : e.body;
+      const s = body.split(/(?<=[.!?。”"])\s+|\n/)[0].slice(0, 160);
+      main = `<div class="oneline"><a href="#/e/${enc(e.id)}"><span class="s">${esc(s)}</span>${meta}</a></div>`;
+    }
   }
   return page('', main, { home: true });
 }

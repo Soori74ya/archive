@@ -102,7 +102,11 @@ nav.menu { display: flex; flex-direction: column; font-size: 14px; }
 .oneline a { display: flex; flex-direction: column; gap: 14px; max-width: 620px; }
 .oneline .s { font-family: 'Noto Serif KR', serif; font-size: 22px; line-height: 1.7; color: #222; }
 .oneline .m { font-size: 12px; letter-spacing: .06em; color: #767676; }
-.oneline a:hover .s { text-decoration: underline; text-underline-offset: 4px; }
+.oneline a:hover .s, .oneline a:hover .cap { text-decoration: underline; text-underline-offset: 4px; }
+.oneline .oneimg { max-width: 720px; width: 100%; }
+.oneline .pic { position: relative; display: block; background: #EDEDEB; }
+.oneline .pic img { width: 100%; height: auto; max-height: 70vh; object-fit: contain; }
+.oneline .cap { font-size: 16px; color: #222; }
 
 /* 기록 상세 */
 .crumb { padding: 28px 0 0; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; font-size: 13px; }
