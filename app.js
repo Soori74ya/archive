@@ -28,7 +28,7 @@ const MENU = [
 ];
 const SUBS = [['performance', '공연', 'Performance'], ['workshop', '워크숍', 'Workshop'], ['lecture', '렉처', 'Lecture'], ['publication', '출판', 'Publication'], ['text', '글', 'Text'], ['film', '필름', 'Film']];
 const TYPES = {
-  research: [['memo', '메모', 'Memo'], ['task', '태스크', 'Task'], ['draft', '초고', 'Draft'], ['drawing', '드로잉', 'Drawing'], ['photo', '사진', 'Photo'], ['video', '영상', 'Video'], ['rec', '녹음', 'Recording']],
+  research: [['memo', '메모', 'Memo'], ['task', '태스크', 'Task'], ['writing', '글', 'Writing'], ['drawing', '드로잉', 'Drawing'], ['photo', '사진', 'Photo'], ['video', '영상', 'Video'], ['rec', '녹음', 'Recording']],
   performance: [['score', '스코어', 'Score'], ['task', '태스크', 'Task'], ['journal', '일지', 'Journal'], ['rvideo', '리허설 영상', 'Rehearsal video'], ['rphoto', '리허설 사진', 'Rehearsal photo'], ['rec', '녹음', 'Recording']],
   practice: [['plan', '진행안', 'Plan'], ['score', '스코어', 'Score'], ['task', '태스크', 'Task'], ['note', '노트', 'Note'], ['draft', '원고', 'Draft'], ['photo', '사진', 'Photo'], ['video', '영상', 'Video'], ['rec', '녹음', 'Recording']],
   reference: [['book', '책·글', 'Books & Texts'], ['artist', '작가·작품', 'Artists & Works'], ['show', '공연·전시', 'Performances & Exhibitions'], ['concept', '개념', 'Concepts'], ['media', '영상·음악', 'Video & Music'], ['image', '이미지', 'Images']],
@@ -49,6 +49,7 @@ function norm(e) {
   const r = { ...e };
   if (r.kind === 'work') { r.kind = 'practice'; r.sub = r.sub || 'performance'; }
   if (r.kind === 'memo') { r.kind = 'research'; }
+  if (r.kind === 'research' && r.type === 'draft') r.type = 'writing';
   if (V1_TYPE[r.type]) r.type = V1_TYPE[r.type];
   if (r.kind === 'research' && !r.type) r.type = 'memo';
   if (r.kind === 'term') r.type = 'term';
@@ -86,10 +87,17 @@ const workName = (slug) => { const w = workBy(slug); return w ? L(esc(w.ko), esc
 function ytId(h) { const m = String(h || '').match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/|youtube\.com\/embed\/)([\w-]{6,})/); return m && m[1]; }
 function driveId(h) { const m = String(h || '').match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?id=)([\w-]{10,})/); return m && m[1]; }
 const isImg = (h) => /\.(jpe?g|png|webp|gif|avif)(\?|$)/i.test(h || '');
+const isAudio = (h) => /\.(mp3|m4a|wav|ogg|aac)(\?|$)/i.test(h || '');
+let FT = ''; // 파일 읽기용 짧은 열쇠 (로그인했을 때만)
+async function fileToken() { if (!token) { FT = ''; return; } try { FT = (await api('/filetoken')).t || ''; } catch { FT = ''; } }
+const isR2 = (u) => String(u || '').startsWith('r2:');
+const fileUrl = (u) => (isR2(u) ? `${API}/file/${u.slice(3).split('/').map(encodeURIComponent).join('/')}${FT ? '?t=' + encodeURIComponent(FT) : ''}` : u);
+const fileName = (u) => (isR2(u) ? u.slice(3).split('/').pop().replace(/^[0-9a-f]{8}-/, '') : u);
 function thumbOf(u) {
   if (!u) return '';
   const y = ytId(u); if (y) return `https://img.youtube.com/vi/${y}/hqdefault.jpg`;
   const d = driveId(u); if (d) return `https://drive.google.com/thumbnail?id=${d}&sz=w800`;
+  if (isR2(u)) return isImg(u) ? fileUrl(u) : '';
   if (isImg(u) || u.startsWith('/')) return img(u);
   return '';
 }
@@ -271,6 +279,47 @@ async function accessPage() {
     <p id="msg" class="msg"></p></div>`);
 }
 
+
+/* 글의 변화: 고쳐 저장한 판들을 점으로 잇고, 누르면 그 전 판과 달라진 곳을 보여 줌 */
+let REVS = [];
+function diffHtml(a, b) {
+  const A = String(a || '').split(/(\s+)/), B = String(b || '').split(/(\s+)/);
+  const n = A.length, m = B.length;
+  if (n * m > 4e6) return `<ins>${esc(b)}</ins>`;
+  const dp = Array.from({ length: n + 1 }, () => new Uint32Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) dp[i][j] = A[i] === B[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+  let i = 0, j = 0, out = '';
+  while (i < n && j < m) {
+    if (A[i] === B[j]) { out += esc(A[i]); i++; j++; }
+    else if (dp[i + 1][j] >= dp[i][j + 1]) { out += `<del>${esc(A[i])}</del>`; i++; }
+    else { out += `<ins>${esc(B[j])}</ins>`; j++; }
+  }
+  while (i < n) out += `<del>${esc(A[i++])}</del>`;
+  while (j < m) out += `<ins>${esc(B[j++])}</ins>`;
+  return out.replace(/<\/del><del>/g, '').replace(/<\/ins><ins>/g, '');
+}
+function revBody(i) {
+  const v = REVS[i], p = REVS[i - 1];
+  const pick = (r) => (lang === 'en' && r.body_en ? r.body_en : r.body || r.body_en || '');
+  return i === 0 ? esc(pick(v)) : diffHtml(pick(p), pick(v));
+}
+window.showRev = (i) => {
+  document.querySelectorAll('.revs .rv').forEach((b, k) => b.classList.toggle('on', k === i));
+  const box = document.querySelector('.revs .rvtext'); if (box) box.innerHTML = revBody(i);
+};
+async function revSection(e) {
+  if (!isAdmin()) return '';
+  let list = [];
+  try { list = await api('/entries/' + enc(e.id) + '/revisions'); } catch { list = []; }
+  if (!list.length) return '';
+  REVS = [...list, { title: e.title, title_en: e.title_en, body: e.body, body_en: e.body_en, saved: e.updated || '', now: true }];
+  const day = (t) => (t ? String(t).slice(0, 10).replace(/-/g, '.') : '');
+  const last = REVS.length - 1;
+  const dots = REVS.map((r, i) => `<button type="button" class="rv${i === last ? ' on' : ''}" style="left:${REVS.length === 1 ? 50 : 4 + (92 * i) / last}%" onclick="showRev(${i})"><span class="dt"></span><span class="lb">${r.now ? L('지금', 'Now') : String(i + 1).padStart(2, '0')}<br>${esc(day(r.saved))}</span></button>`).join('');
+  return `<section class="sec revs"><div class="sec-h"><span>${L('글의 변화', 'Versions')} <span class="vis">${L('나만 보기', 'Only me')}</span></span><span class="rvkey"><ins>${L('더한 글', 'added')}</ins> <del>${L('뺀 글', 'removed')}</del></span></div>
+    <div class="rvline"><span class="ln"></span>${dots}</div><div class="text rvtext">${revBody(last)}</div></section>`;
+}
+
 async function entryPage(id) {
   let e = (await all()).find((x) => x.id === id);
   if (!e) { try { e = norm(await api('/entries/' + enc(id))); } catch { e = null; } }
@@ -280,7 +329,7 @@ async function entryPage(id) {
   let backHref = '#/' + sec; let backLabel = { questions: 'Questions', research: 'Research', practice: 'Practice', vocabulary: 'Vocabulary', references: 'References' }[sec] || '';
   if (e.kind === 'practice' && e.work) { backHref = '#/p/' + enc(e.work); backLabel = workName(e.work); }
   else if (e.kind === 'practice' && e.sub) { backHref = '#/practice?s=' + e.sub; backLabel = (SUBS.find((s) => s[0] === e.sub) || [, , e.sub])[2]; }
-  const edit = isAdmin() ? `<span class="vis">${L(esc(e.visibility), esc(VIS_EN[e.visibility] || ''))}</span><a href="#/edit/${enc(e.id)}">${L('고치기', 'Edit')}</a>` : '';
+  const edit = (isAdmin() ? `<span class="vis">${L(esc(e.visibility), esc(VIS_EN[e.visibility] || ''))}</span><a href="#/edit/${enc(e.id)}">${L('고치기', 'Edit')}</a>` : '');
   const head = `<section class="crumb"><div class="l"><a href="${backHref}">← ${backLabel}</a><span>/</span><span class="lab" style="font-size:13px">${esc(typeEn(e.type))}</span></div><div class="r">${edit}</div></section>
     <section class="dtitle"><h1>${titleOf(e)}</h1><span>${esc(typeEn(e.type))}${e.date ? ' · ' + esc(e.date) : ''}</span></section>`;
   if (e.locked) {
@@ -290,21 +339,24 @@ async function entryPage(id) {
   const files = [...(e.fileList || [])]; if (e.href && !files.includes(e.href)) files.unshift(e.href); if (e.thumb && !files.length) files.push(e.thumb);
   const y = files.map(ytId).find(Boolean);
   const pics = files.map(thumbOf).filter(Boolean).filter((u) => !/img\.youtube\.com/.test(u));
-  const audio = files.find((u) => /\.(mp3|m4a|wav|ogg)(\?|$)/i.test(u));
+  const audio = files.find((u) => isAudio(u));
   const vfile = files.find((u) => /\.(mp4|mov|webm)(\?|$)/i.test(u));
   let mainMedia = '';
-  if (y) mainMedia = `<iframe src="https://www.youtube-nocookie.com/embed/${y}" title="video" allowfullscreen></iframe>`;
-  else if (vfile) mainMedia = `<video src="${esc(vfile)}" controls playsinline></video>`;
-  else if (pics.length) mainMedia = `<img id="mainimg" src="${esc(pics[0])}" alt="">`;
-  if (audio) mainMedia += `<audio src="${esc(audio)}" controls></audio>`;
-  const side = !y && !vfile && pics.length > 1 ? `<div class="side">${pics.map((p, i) => `<button type="button" class="${i ? '' : 'on'}" onclick="pickImg(this,'${esc(p)}')" aria-label="${T('이미지', 'Image')} ${i + 1}"><img loading="lazy" src="${esc(p)}" alt=""></button>`).join('')}<span class="lab" style="grid-column:1/-1">${pics.length} ${T('장', 'images')}</span></div>` : '';
-  const media = mainMedia ? `<section class="media${side ? '' : ' single'}"><div class="main">${mainMedia}</div>${side}</section>` : '';
-  const drive = files.filter((u) => driveId(u) || (!ytId(u) && !isImg(u) && /^https?:/.test(u)));
+  if (y) mainMedia = `<div class="frame"><iframe src="https://www.youtube-nocookie.com/embed/${y}" title="video" allowfullscreen></iframe></div>`;
+  else if (vfile) mainMedia = `<div class="frame"><video src="${esc(vfile)}" controls playsinline></video></div>`;
+  if (audio) mainMedia += `<audio src="${esc(fileUrl(audio))}" controls></audio>`;
+  const grid = pics.length ? `<div class="pics${pics.length === 1 ? ' one' : ''}">${pics.map((p, i) => `<figure class="frame"><img loading="${i ? 'lazy' : 'eager'}" src="${esc(p)}" alt="${T('이미지', 'Image')} ${i + 1}">${pics.length > 1 ? `<figcaption>${i + 1} / ${pics.length}</figcaption>` : ''}</figure>`).join('')}</div>` : '';
+  // 스코어 · 태스크: 지시문은 번호 붙은 상자로
+  const lines = (s) => String(s || '').split('\n').map((x) => x.trim()).filter(Boolean);
+  const sLines = lang === 'en' && e.score_en ? lines(e.score_en) : lines(e.score || e.score_en);
+  const scoreBox = sLines.length ? `<section class="scorebox follow"><div class="sec-h"><span>${L('지시문', 'Instructions')}</span></div><ol class="num">${sLines.map((t, i) => `<li><span class="n">${String(i + 1).padStart(2, '0')}</span><span>${esc(t)}</span></li>`).join('')}</ol>${lang === 'en' && e.score && !e.score_en ? '<span class="konly">Korean only</span>' : ''}</section>` : '';
+  const media = mainMedia || grid ? `<section class="media">${mainMedia}${grid}</section>` : '';
+  const drive = files.filter((u) => driveId(u) || (!ytId(u) && !isImg(u) && /^https?:/.test(u)) || (isR2(u) && !isImg(u) && !isAudio(u)));
   // 내용
   const where = e.work ? workName(e.work) : e.sub ? (SUBS.find((s) => s[0] === e.sub) || [, , e.sub])[2] : '';
   const det = [['Type', esc(typeEn(e.type))], ['Date', esc(e.date || '')], where ? ['Work', where] : null, isAdmin() ? ['Visibility', L(esc(e.visibility), esc(VIS_EN[e.visibility] || ''))] : null, e.rights ? ['Rights', esc(e.rights)] : null, ['Language', e.title_en || e.body_en ? 'KO · EN' : 'KO']]
     .filter(Boolean).map(([k, v]) => `<span class="lab">${k}</span><span>${v}</span>`).join('');
-  const links = drive.length ? `<span class="lab">Files</span><span>${drive.map((u) => `<a href="${esc(u)}" target="_blank" rel="noopener" style="text-decoration:underline">${driveId(u) ? 'Google Drive' : esc(new URL(u).hostname)} ↗</a>`).join('<br>')}</span>` : '';
+  const links = drive.length ? `<span class="lab">Files</span><span>${drive.map((u) => `<a href="${esc(fileUrl(u))}" target="_blank" rel="noopener" style="text-decoration:underline">${isR2(u) ? esc(fileName(u)) : driveId(u) ? 'Google Drive' : esc(new URL(u).hostname)} ↗</a>`).join('<br>')}</span>` : '';
   const ko = esc(e.body || ''); const en = esc(e.body_en || '');
   const text = e.body || e.body_en ? `<div><div class="sec-h" style="margin-bottom:16px"><span>Text</span></div><div class="text">${en ? L(ko || en, en) : `${ko}${lang === 'en' ? '<span class="konly">Korean only</span>' : ''}`}</div></div>` : '<div></div>';
   // 이전·다음
@@ -312,8 +364,8 @@ async function entryPage(id) {
   const i = sib.findIndex((x) => x.id === e.id);
   const prev = i > 0 ? sib[i - 1] : null; const next = i >= 0 && i < sib.length - 1 ? sib[i + 1] : null;
   const pn = prev || next ? `<section class="pn">${prev ? `<a href="#/e/${enc(prev.id)}">← ${L('이전 기록', 'Previous')}<br><span>${titleOf(prev)}</span></a>` : '<span></span>'}${next ? `<a href="#/e/${enc(next.id)}" style="text-align:right">${L('다음 기록', 'Next')} →<br><span>${titleOf(next)}</span></a>` : ''}</section>` : '';
-  return page(sec, head + media + `<section class="dbody"><div><div class="sec-h" style="margin-bottom:16px"><span>Details</span></div><div class="det">${det}${links}</div></div>${text}</section>
-    <section class="sec"><div class="sec-h"><span>Connections</span></div>${await linksList(e.id)}</section>${pn}`);
+  return page(sec, head + media + scoreBox + `<section class="dbody"><div><div class="sec-h" style="margin-bottom:16px"><span>Details</span></div><div class="det">${det}${links}</div></div>${text}</section>
+    ${await revSection(e)}<section class="sec"><div class="sec-h"><span>Connections</span></div>${await linksList(e.id)}</section>${pn}`);
 }
 
 // ---------- 글쓰기 ----------
@@ -350,6 +402,16 @@ async function writePage(id, q) {
       ${f.kind === 'practice' ? `<div class="box2"><div class="f"><span class="lab">${L('실천 › 어디에', 'Practice › where')}</span>${chips('sub', SUBS, f.sub, 'F.sub')}</div>
         <div class="f"><label class="lab" for="work">${L('작품', 'Work')}</label><select id="work" class="in" onchange="F.set('work',this.value)"><option value="">${T('작품에 속하지 않음', 'Not tied to a work')}</option>${ws.map((w) => `<option value="${esc(w.slug)}" ${w.slug === f.work ? 'selected' : ''}>${esc(w.ko)} · ${esc(w.en || '')}</option>`).join('')}</select><span class="hint">${L('공연이면 작품을 골라요. 어느 작품에도 속하지 않으면 메뉴에서 리서치를 고르세요', 'For a performance, choose the work. If it belongs to no work, choose Research')}</span></div></div>` : ''}`;
   const types = typeListFor(f);
+
+  const isScore = ['score', 'task'].includes(f.type);
+  const scoreField = isScore ? `<div class="f"><span class="lab">${L('지시문', 'Instructions')}</span><div class="two"><textarea class="in" rows="5" aria-label="지시문" placeholder="${T('한 줄에 하나씩', 'One per line')}" oninput="F.set('score',this.value)">${esc(f.score || '')}</textarea><textarea class="in" rows="5" aria-label="Instructions in English" placeholder="English (optional)" oninput="F.set('score_en',this.value)">${esc(f.score_en || '')}</textarea></div><span class="hint">${L('한 줄에 하나씩 쓰면 번호가 붙어 상자에 들어가요. 비워 두어도 돼요', 'One per line; shown numbered in a box. Optional')}</span></div>` : '';
+  const fileLines = String(f.files || '').split('\n').map((s) => s.trim()).filter(Boolean);
+  const fthumb = (u, i) => { const t = thumbOf(u); const label = isR2(u) ? fileName(u) : ytId(u) ? 'YouTube' : driveId(u) ? 'Google Drive' : u.replace(/^https?:\/\//, '').slice(0, 30); return `<div class="ft">${t ? `<img src="${esc(t)}" alt="">` : `<span class="ficon">${isAudio(u) ? '♪' : ytId(u) || /vimeo/.test(u) ? '▶' : '▤'}</span>`}<span class="fname">${esc(label)}</span><span class="fbtn">${i ? `<button type="button" aria-label="${T('앞으로', 'Move up')}" onclick="F.fmove(${i},-1)">←</button>` : ''}<button type="button" aria-label="${T('빼기', 'Remove')}" onclick="F.fdel(${i})">×</button></span></div>`; };
+  const filesField = `<div class="f"><span class="lab">Files</span>
+      <label class="drop" id="drop" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="event.preventDefault();this.classList.remove('over');F.upload(event.dataTransfer.files)"><input type="file" multiple accept="image/*,audio/*,application/pdf" onchange="F.upload(this.files)" hidden>${L('사진·드로잉·녹음·PDF를 여기에 끌어다 놓거나 눌러서 고르기 (여러 개 한 번에)', 'Drop photos, drawings, audio or PDFs here, or click to choose (several at once)')}</label>
+      <span id="upmsg" class="hint"></span>
+      ${fileLines.length ? `<div class="fthumbs">${fileLines.map(fthumb).join('')}</div>` : ''}
+      <details class="flinks"${fileLines.some((u) => !isR2(u)) ? '' : ''}><summary>${L('링크로 넣기 (유튜브·비메오·구글 드라이브)', 'Add by link (YouTube, Vimeo, Google Drive)')}</summary><textarea id="files" class="in" rows="3" placeholder="https://youtu.be/…&#10;https://drive.google.com/…" oninput="F.set('files',this.value)" onchange="F.rerender()">${esc(f.files || '')}</textarea><span class="hint">${L('한 줄에 하나씩. 영상은 용량이 커서 유튜브나 비메오 링크로 넣어 주세요', 'One per line. Please add videos as YouTube or Vimeo links')}</span></details></div>`;
   const typeField = types.length > 1 ? `<div class="f"><span class="lab">Type</span>${chips('type', types, f.type, 'F.type')}</div>` : '';
   const conn = `<div class="conn-chips">${f.links.map((l, i) => `<span class="c">${esc(l.label || l.url || l.id)}<button type="button" aria-label="${T('연결 빼기', 'Remove')}" onclick="F.unlink(${i})">×</button></span>`).join('')}</div>
     <input id="connq" class="in" placeholder="${T('질문, 어휘, 기록, 작품 이름이나 홈페이지 주소로 찾기', 'Search records, works, or paste a link')}" oninput="F.search(this.value)" autocomplete="off"><div id="sugg"></div>`;
@@ -361,11 +423,14 @@ async function writePage(id, q) {
       ${typeField}
       <div class="f"><span class="lab">Title</span><div class="two"><input class="in" aria-label="제목" value="${esc(f.title || '')}" oninput="F.set('title',this.value)" placeholder="제목" required><input class="in" aria-label="Title in English" value="${esc(f.title_en || '')}" oninput="F.set('title_en',this.value)" placeholder="English (optional)"></div></div>
       <div class="f"><label class="lab" for="date">Date</label><input id="date" class="in" style="max-width:220px" value="${esc(f.date || '')}" oninput="F.set('date',this.value)" placeholder="2026.11.29"></div>
-      <div class="f"><span class="lab">Text</span><div class="two"><textarea class="in" rows="7" aria-label="본문" oninput="F.set('body',this.value)">${esc(f.body || '')}</textarea><textarea class="in" rows="7" aria-label="Text in English" placeholder="English (optional)" oninput="F.set('body_en',this.value)">${esc(f.body_en || '')}</textarea></div><span class="hint">${L('짧은 글은 두 언어를 함께 적어요. 긴 글의 영어판은 기록을 따로 만들어 연결해요', 'Write short texts in both languages. For long texts, add the English version as a separate record and connect it')}</span></div>
-      <div class="f"><label class="lab" for="files">Files</label><textarea id="files" class="in" rows="3" placeholder="https://drive.google.com/…&#10;https://youtu.be/…" oninput="F.set('files',this.value)">${esc(f.files || '')}</textarea><span class="hint">${L('구글 드라이브·유튜브 링크나 이미지 주소를 한 줄에 하나씩. 첫 줄이 카드 이미지가 돼요. 드라이브 파일은 ‘링크가 있는 모든 사용자’로 공유해야 보여요', 'One Google Drive / YouTube link or image URL per line. The first becomes the card image. Drive files must be shared “Anyone with the link”')}</span></div>
-      <div class="f"><span class="lab">Connections</span>${conn}<span class="hint">${L('한쪽에서 연결하면 양쪽에 함께 나타나요', 'Connect once; it shows on both sides')}</span></div>
+      ${filesField}
+      ${scoreField}
+      <div class="f bigf"><span class="lab">Text <button type="button" class="bigbtn" onclick="bigWrite(this)">${L('⤢ 크게 쓰기', '⤢ Expand')}</button></span><div class="two"><textarea class="in" rows="7" aria-label="본문" oninput="F.set('body',this.value)">${esc(f.body || '')}</textarea><textarea class="in" rows="7" aria-label="Text in English" placeholder="English (optional)" oninput="F.set('body_en',this.value)">${esc(f.body_en || '')}</textarea></div><span class="hint">${L('짧은 글은 두 언어를 함께 적어요. 긴 글의 영어판은 기록을 따로 만들어 연결해요', 'Write short texts in both languages. For long texts, add the English version as a separate record and connect it')}</span></div>
       <div class="f"><span class="lab">Visibility</span>${vis}</div>
+      <details class="more"${f.links.length || f.rights ? ' open' : ''}><summary>${L('더 보기 · 연결, 저작권', 'More · connections, rights')}</summary>
+      <div class="f"><span class="lab">Connections</span>${conn}<span class="hint">${L('한쪽에서 연결하면 양쪽에 함께 나타나요', 'Connect once; it shows on both sides')}</span></div>
       <div class="f"><label class="lab" for="rights">Rights</label><input id="rights" class="in" value="${esc(f.rights || '')}" oninput="F.set('rights',this.value)" placeholder="${T('예: 사진 이름 · © 황수현', 'e.g. Photo: name · © Hwang Soo Hyun')}"></div>
+      </details>
       <div class="actions"><button class="btn" type="submit">${L('저장', 'Save')}</button><span id="msg" class="msg"></span>${id ? `<button class="btn danger" type="button" onclick="F.del()">${L('기록 지우기', 'Delete record')}</button>` : ''}</div>
     </form>`);
 }
@@ -375,8 +440,39 @@ const F = {
   open() { FORM._ctx = false; F.rerender(); },
   kind(k) { FORM.kind = k; if (k === 'practice' && !FORM.sub) FORM.sub = 'performance'; if (k !== 'practice') { FORM.sub = ''; FORM.work = ''; } FORM.type = (typeListFor(FORM)[0] || [''])[0]; F.rerender(); },
   sub(s) { FORM.sub = s; FORM.type = (typeListFor(FORM)[0] || [''])[0]; F.rerender(); },
-  type(t) { FORM.type = t; },
+  type(t) { FORM.type = t; F.rerender(); },
   unlink(i) { FORM.links.splice(i, 1); F.rerender(); },
+  fdel(i) { const a = String(FORM.files || '').split('\n').map((s) => s.trim()).filter(Boolean); a.splice(i, 1); FORM.files = a.join('\n'); F.rerender(); },
+  fmove(i, d) { const a = String(FORM.files || '').split('\n').map((s) => s.trim()).filter(Boolean); const j = i + d; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; FORM.files = a.join('\n'); F.rerender(); },
+  async shrink(file) {
+    // 사진은 긴 쪽 2400px로 줄여서 올림 (원본은 드라이브에 그대로)
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return file;
+    try {
+      const bmp = await createImageBitmap(file);
+      const s = Math.min(1, 2400 / Math.max(bmp.width, bmp.height));
+      if (s === 1 && file.size < 1.5e6) return file;
+      const c = document.createElement('canvas'); c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s);
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height);
+      const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.86));
+      return blob ? new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' }) : file;
+    } catch { return file; }
+  },
+  async upload(list) {
+    const files = [...(list || [])]; if (!files.length) return;
+    const msg = document.getElementById('upmsg'); let done = 0; const added = [];
+    for (const raw of files) {
+      if (/^video\//.test(raw.type)) { msg.textContent = T('영상은 유튜브나 비메오 링크로 넣어 주세요.', 'Please add videos as YouTube or Vimeo links.'); continue; }
+      msg.textContent = T(`올리는 중… ${done + 1} / ${files.length}`, `Uploading… ${done + 1} / ${files.length}`);
+      try {
+        const file = await F.shrink(raw);
+        const r = await fetch(API + '/upload?name=' + encodeURIComponent(file.name), { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': file.type || 'application/octet-stream' }, body: file });
+        const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status);
+        added.push(j.ref); done++;
+      } catch (err) { msg.textContent = T('올리지 못했어요: ', 'Upload failed: ') + (err.message || err); return finish(); }
+    }
+    finish();
+    function finish() { if (added.length) { const a = String(FORM.files || '').split('\n').map((s) => s.trim()).filter(Boolean); FORM.files = [...a, ...added].join('\n'); F.rerender(); } }
+  },
   link(item) { if (!FORM.links.some((l) => (l.id && l.id === item.id) || (l.url && l.url === item.url))) FORM.links.push(item); F.rerender(); },
   async search(v) {
     const box = document.getElementById('sugg'); const s = v.trim().toLowerCase();
@@ -397,7 +493,7 @@ const F = {
     const msg = document.getElementById('msg'); msg.className = 'msg'; msg.textContent = T('저장하는 중…', 'Saving…');
     const f = FORM;
     const files = String(f.files || '').split('\n').map((s) => s.trim()).filter(Boolean);
-    const body = { kind: f.kind, sub: f.kind === 'practice' ? f.sub || 'performance' : null, work: f.kind === 'practice' && f.sub === 'performance' ? f.work || null : f.work || null, type: f.type || null, title: f.title || '', title_en: f.title_en || null, body: f.body || '', body_en: f.body_en || null, date: f.date || today(), files: JSON.stringify(files), href: files[0] || null, thumb: null, rights: f.rights || null, visibility: f.visibility || '나만 보기' };
+    const body = { kind: f.kind, sub: f.kind === 'practice' ? f.sub || 'performance' : null, work: f.kind === 'practice' && f.sub === 'performance' ? f.work || null : f.work || null, type: f.type || null, title: f.title || '', title_en: f.title_en || null, body: f.body || '', body_en: f.body_en || null, date: f.date || today(), files: JSON.stringify(files), href: files[0] || null, thumb: null, rights: f.rights || null, score: ['score', 'task'].includes(f.type) ? f.score || null : null, score_en: ['score', 'task'].includes(f.type) ? f.score_en || null : null, follow: null, visibility: f.visibility || '나만 보기' };
     if (body.kind === 'practice' && body.sub === 'performance' && !body.work) { msg.textContent = T('공연이면 작품을 골라 주세요.', 'Please choose the work.'); return; }
     try {
       let id = f._id;
@@ -420,10 +516,10 @@ window.pickImg = (btn, src) => { document.getElementById('mainimg').src = src; b
 window.login = async (ev) => {
   ev.preventDefault();
   const msg = document.getElementById('msg');
-  try { const { token: t } = await api('/login', { method: 'POST', body: JSON.stringify({ password: document.getElementById('pw').value }) }); setToken(t); refresh(); route(); }
+  try { const { token: t } = await api('/login', { method: 'POST', body: JSON.stringify({ password: document.getElementById('pw').value }) }); setToken(t); await fileToken(); refresh(); route(); }
   catch (err) { msg.textContent = err.message; }
 };
-window.logout = () => { setToken(null); refresh(); FORM = null; location.hash = '#/'; route(); };
+window.logout = () => { setToken(null); FT = ''; refresh(); FORM = null; location.hash = '#/'; route(); };
 window.exportAll = async () => {
   try {
     const data = await api('/export');
@@ -435,6 +531,20 @@ window.exportAll = async () => {
 };
 
 // ---------- 길 찾기 ----------
+
+/* 글칸: 쓰는 만큼 늘어나기 + 크게 쓰기 */
+function grow(t) { if (t.closest('.big')) { t.style.height = ''; return; } t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; }
+function growAll() { document.querySelectorAll('textarea.in').forEach(grow); }
+document.addEventListener('input', (e) => { if (e.target.matches && e.target.matches('textarea.in')) grow(e.target); });
+new MutationObserver(() => requestAnimationFrame(growAll)).observe(document.getElementById('app') || document.body, { childList: true, subtree: false });
+window.bigWrite = function (b) {
+  const f = b.closest('.bigf'); const on = !f.classList.contains('big');
+  f.classList.toggle('big', on); document.body.classList.toggle('noscroll', on);
+  b.innerHTML = on ? L('✕ 닫기', '✕ Close') : L('⤢ 크게 쓰기', '⤢ Expand');
+  growAll(); if (on) f.querySelector('textarea').focus();
+};
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { const b = document.querySelector('.bigf.big .bigbtn'); if (b) bigWrite(b); } });
+
 async function route() {
   const h = location.hash.replace(/^#\/?/, '');
   const [p, qs] = h.split('?');
@@ -459,4 +569,4 @@ async function route() {
   app.innerHTML = html;
 }
 window.addEventListener('hashchange', () => { if (!/^#\/(write|edit)/.test(location.hash)) FORM = null; route().then(() => window.scrollTo(0, 0)); });
-route();
+fileToken().finally(() => route());
