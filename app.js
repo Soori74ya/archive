@@ -19,13 +19,20 @@ const T = (ko, en) => (lang === 'en' ? en : ko);
 
 // ---------- 메뉴와 종류 ----------
 const MENU = [
-  ['questions', '질문', 'Questions'],
-  ['research', '리서치', 'Research'],
-  ['practice', '실천', 'Practice'],
-  ['vocabulary', '어휘', 'Vocabulary'],
-  ['references', '레퍼런스', 'References'],
-  ['access', '열람', 'Access'],
+  ['questions', 'Questions'],
+  ['projects', 'Projects'],
+  ['activities', 'Activities'],
+  ['glossary', 'Glossary'],
+  ['references', 'References'],
 ];
+// 메뉴마다 둘째 줄 세부 항목 (DB의 sub 값 · 화면 이름)
+const THREADS = [['self', '나', 'Self'], ['body', '몸', 'Body'], ['dance', '춤', 'Dance'], ['choreo', '안무', 'Choreography'], ['arts', '공연예술', 'Performing arts'], ['time', '동시대', 'Our Time'], ['next', '다음', 'Next']];
+const PSUBS = [['ongoing', 'Ongoing'], ['past', 'Past'], ['fragments', 'Fragments']];
+// Activities: 화면 이름 하나에 DB sub 여러 개가 묶일 수 있음
+const ACTS = [['performance', 'Performances', ['performance']], ['workshop', 'Workshops', ['workshop']], ['talk', 'Talks', ['lecture']], ['writing', 'Writings', ['text', 'publication']], ['film', 'Films', ['film']]];
+const ACT_SUBS = [['performance', 'Performances'], ['workshop', 'Workshops'], ['lecture', 'Talks'], ['text', 'Writings'], ['film', 'Films']];
+const WHO = [['mine', 'Mine'], ['borrowed', 'Borrowed'], ['shared', 'Shared']];
+const WHY = [['inspiration', 'Inspirations'], ['background', 'Backgrounds'], ['curiosity', 'Curiosities']];
 const SUBS = [['performance', '공연', 'Performance'], ['workshop', '워크숍', 'Workshop'], ['lecture', '렉처', 'Lecture'], ['publication', '출판', 'Publication'], ['text', '글', 'Text'], ['film', '필름', 'Film']];
 const TYPES = {
   research: [['memo', '메모', 'Memo'], ['task', '태스크', 'Task'], ['writing', '글', 'Writing'], ['drawing', '드로잉', 'Drawing'], ['photo', '사진', 'Photo'], ['video', '영상', 'Video'], ['rec', '녹음', 'Recording']],
@@ -52,7 +59,9 @@ function norm(e) {
   if (r.kind === 'research' && r.type === 'draft') r.type = 'writing';
   if (V1_TYPE[r.type]) r.type = V1_TYPE[r.type];
   if (r.kind === 'research' && !r.type) r.type = 'memo';
-  if (r.kind === 'term') r.type = 'term';
+  if (r.kind === 'term') { r.type = 'term'; if (!r.sub) r.sub = 'mine'; }
+  if (r.kind === 'reference' && !r.sub) r.sub = 'curiosity';
+  if (r.kind === 'project') { r.type = 'project'; if (!r.sub) r.sub = 'ongoing'; }
   if (r.kind === 'question') r.type = 'question';
   try { r.fileList = r.files ? JSON.parse(r.files) : []; } catch { r.fileList = String(r.files || '').split('\n').map((s) => s.trim()).filter(Boolean); }
   return r;
@@ -111,18 +120,21 @@ const titleOf = (e) => (e.title_en ? L(esc(e.title || e.title_en), esc(e.title_e
 
 // ---------- 공통 틀 ----------
 function aside(current, opts = {}) {
+  const lk = (href, label) => `<a href="${href}">${esc(label)}</a>`;
   const sub = {
-    research: TYPES.research.map(([k, ko, en]) => `<a href="#/research?t=${k}">${L(ko, en)}</a>`).join(''),
-    practice: SUBS.map(([k, ko, en]) => `<a href="#/practice?s=${k}">${L(ko, en)}</a>`).join(''),
-    references: TYPES.reference.map(([k, ko, en]) => `<a href="#/references?t=${k}">${L(esc(ko), esc(en))}</a>`).join(''),
+    questions: THREADS.map(([k, , en]) => (k === 'next' ? '<span class="arr">→</span>' : '') + lk(`#/questions?s=${k}`, en)).join(''),
+    projects: PSUBS.map(([k, en]) => lk(`#/projects?s=${k}`, en)).join(''),
+    activities: ACTS.map(([k, en]) => lk(`#/activities?s=${k}`, en)).join(''),
+    glossary: WHO.map(([k, en]) => lk(`#/glossary?s=${k}`, en)).join(''),
+    references: WHY.map(([k, en]) => lk(`#/references?s=${k}`, en)).join(''),
   };
-  const nav = MENU.map(([k, ko, en]) => `<div class="mg${k === current ? ' on' : ''}"><a href="#/${k}">${ko} ${en}</a>${sub[k] ? `<div class="sub">${sub[k]}</div>` : ''}</div>`).join('');
+  const nav = MENU.map(([k, en]) => `<div class="mg${k === current ? ' on' : ''}"><a href="#/${k}">${en}</a><div class="sub">${sub[k]}</div></div>`).join('');
   const pub = (ALL || []).filter((e) => e.visibility === '공개').length;
   const req = (ALL || []).filter((e) => e.visibility === '열람 신청').length;
   const last = (ALL || []).map((e) => (e.updated || '').slice(0, 10)).sort().pop();
   const foot = isAdmin()
     ? `<span class="muted">${L('로그인됨', 'Logged in')} · <button onclick="logout()">${L('로그아웃', 'Log out')}</button></span>`
-    : `<a href="#/access" class="muted">${L('로그인', 'Log in')}</a>`;
+    : `<a href="#/access" class="muted">${L('로그인 · 열람 신청', 'Log in · Request access')}</a>`;
   return `<aside>
     <a class="name" href="#/"><span class="nw">Hwang Soo Hyun</span><br>— un/archive</a>
     <div class="lang"><button class="${lang === 'ko' ? 'on' : ''}" onclick="setLang('ko')">KO</button><span>/</span><button class="${lang === 'en' ? 'on' : ''}" onclick="setLang('en')">EN</button></div>
@@ -178,48 +190,110 @@ async function homePage() {
   return page('', main, { home: true });
 }
 
-async function questionsPage() {
-  const A = await all();
-  const qs = A.filter((e) => e.kind === 'question').sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
-  const latest = A.filter((e) => ['research', 'practice'].includes(e.kind)).sort(sortDate);
-  const qcards = qs.map((q) => {
-    const t = autoThumb(q);
-    return `<a class="card qcard" href="#/e/${enc(q.id)}"><div class="thumb">${t ? `<img loading="lazy" src="${esc(t)}" alt="">` : ''}</div><div class="cb"><span class="lab">${esc(q.keywords || 'Question')}</span><span class="t">${titleOf(q)}</span><p>${q.body_en ? L(esc(q.body || ''), esc(q.body_en)) : esc(q.body || '')}</p></div></a>`;
-  }).join('');
-  const qplus = isAdmin() ? ` ${plusBtn('#/write?kind=question')}` : '';
-  return page('questions', `
-    <section class="sec"><div class="sec-h"><span>Questions</span>${qplus}</div>${qs.length ? `<div class="grid q">${qcards}</div>` : `<p class="empty">${L('아직 질문이 없어요.', 'No questions yet.')}</p>`}</section>
-    <section class="sec"><div class="sec-h"><span>Latest</span></div>${grid(latest)}</section>`);
-}
-
-function tabsTwoRows(base, cur, types, plusHref, extraRow1 = '') {
-  const row1 = tabBtn(base, !cur, 'Latest') + extraRow1 + plusBtn(plusHref);
-  const row2 = types.map(([k, , en]) => tabBtn(`${base}${base.includes('?') ? '&' : '?'}t=${k}`, cur === k, esc(en))).join('');
+// 두 줄 탭: 첫 줄 LATEST + [+], 둘째 줄 세부 항목
+function tabs2(base, cur, items, plusHref) {
+  const row1 = tabBtn(base, !cur, 'Latest') + plusBtn(plusHref);
+  const row2 = items.map(([k, en]) => (k === 'next' ? '<span class="arr">→</span>' : '') + tabBtn(`${base}?s=${k}`, cur === k, esc(en))).join('');
   return `<div class="tabs"><nav class="tabrow">${row1}</nav><nav class="tabrow last">${row2}</nav></div>`;
 }
+const threadName = (k) => (THREADS.find((t) => t[0] === k) || [, '', ''])[2];
+const qrows = (list) => (list.length ? `<div class="qrows">${list.map((q) => `<a href="#/e/${enc(q.id)}"><span class="qt">${q.locked ? esc(q.title || '') : titleOf(q)}</span><span class="qm"><span>${esc(threadName(q.sub) || 'Question')}</span><span>${esc(q.date || '')}</span></span></a>`).join('')}</div>` : `<p class="empty">${L('아직 질문이 없어요.', 'No questions yet.')}</p>`);
 
-async function researchPage(q) {
-  const t = q.get('t');
-  const list = (await all()).filter((e) => e.kind === 'research' && (!t || e.type === t)).sort(sortDate);
-  return page('research', tabsTwoRows('#/research', t, TYPES.research, `#/write?kind=research${t ? '&type=' + t : ''}`) + grid(list));
+async function questionsPage(q) {
+  const s = q.get('s');
+  const list = (await all()).filter((e) => e.kind === 'question' && (!s || e.sub === s)).sort(sortDate);
+  return page('questions', tabs2('#/questions', s, THREADS.map(([k, , en]) => [k, en]), `#/write?kind=question${s ? '&sub=' + s : ''}`) + qrows(list));
 }
 
-async function practicePage(q) {
-  const s = q.get('s') || 'performance';
+// ---------- Projects ----------
+const projOf = (id) => (ALL || []).find((e) => e.id === id && e.kind === 'project');
+function pcard(p) {
+  const A = ALL || [];
+  const n = A.filter((e) => e.kind === 'research' && e.project === p.id).length;
+  const t = autoThumb(p);
+  const top = p.locked ? `<div class="thumb lock">${L(esc(p.visibility), esc(VIS_EN[p.visibility] || ''))}</div>` : t ? `<div class="thumb"><img loading="lazy" src="${esc(t)}" alt=""></div>` : `<div class="thumb txt">${esc((p.body || '').slice(0, 160))}</div>`;
+  return `<a class="card" href="#/pj/${enc(p.id)}">${top}<div class="cb"><span class="lab"><span class="cnt">${L(`기록 ${n}`, `${n} records`)}</span><span>${p.sub === 'past' ? 'Past' : 'Ongoing'}</span></span><span class="t">${titleOf(p)}</span><span class="d"><span>${esc(p.date || '')}</span></span></div></a>`;
+}
+const quickNote = (pid) => (isAdmin() ? `<form class="quick" onsubmit="qnote(event,'${pid || ''}')"><input class="in" name="q" placeholder="${T('떠오른 생각을 바로 적기…', 'Write a thought…')}" autocomplete="off"><button class="btn">Note</button></form>` : '');
+const plusCard = (href, ko, en) => (isAdmin() ? `<a class="card pluscard" href="${href}"><div class="thumb">+</div><div class="cb"><span class="t">${L(ko, en)}</span></div></a>` : '');
+
+async function projectsPage(q) {
+  const s = q.get('s');
   const A = await all();
-  const row = SUBS.map(([k, , en]) => tabBtn(`#/practice?s=${k}`, s === k, en)).join('') + (s === 'performance' ? '' : plusBtn(`#/write?kind=practice&sub=${s}`));
   let body;
-  if (s === 'performance') {
+  if (!s) body = grid(A.filter((e) => e.kind === 'research').sort(sortDate));
+  else if (s === 'fragments') body = quickNote('') + grid(A.filter((e) => e.kind === 'research' && !e.project).sort(sortDate));
+  else {
+    const ps = A.filter((e) => e.kind === 'project' && e.sub === s).sort(sortDate);
+    const plus = s === 'ongoing' ? plusCard('#/write?kind=project&sub=ongoing', '프로젝트 시작', 'New project') : plusCard('#/write?kind=project&sub=past', '지난 작업 더하기', 'Add past work');
+    body = ps.length || isAdmin() ? `<div class="grid">${ps.map(pcard).join('')}${plus}</div>` : `<p class="empty">${L('아직 프로젝트가 없어요.', 'No projects yet.')}</p>`;
+  }
+  const plusHref = s === 'ongoing' || s === 'past' ? `#/write?kind=project&sub=${s}` : '#/write?kind=research';
+  return page('projects', tabs2('#/projects', s, PSUBS, plusHref) + body);
+}
+
+async function projectPage(id) {
+  const A = await all();
+  const p = projOf(id);
+  if (!p) return page('projects', `<p class="empty" style="padding-top:40px">${L('프로젝트를 찾지 못했어요.', 'Project not found.')}</p>`);
+  const mine = A.filter((e) => e.kind === 'research' && e.project === id).sort(sortDate);
+  const mats = mine.filter((e) => e.type !== 'task');
+  const tasks = mine.filter((e) => e.type === 'task');
+  const imgs = (p.fileList || []).map((u) => thumbOf(u)).filter(Boolean);
+  const body = lang === 'en' && p.body_en ? p.body_en : p.body || '';
+  const sketch = `<div class="sketch">${imgs.length ? `<div class="sk-imgs">${imgs.map((u) => `<img src="${esc(u)}" alt="">`).join('')}</div>` : ''}${body ? `<div class="sk-text">${esc(body)}</div>` : ''}${!imgs.length && !body ? `<p class="empty">${L('아직 스케치가 없어요.', 'No sketch yet.')}</p>` : ''}</div>`;
+  const mtypes = TYPES.research.filter(([k]) => k !== 'task');
+  const chipsRow = `<div class="mchips"><button type="button" class="on" onclick="mfilter(this,'')">All</button>${mtypes.map(([k, , en]) => `<button type="button" onclick="mfilter(this,'${k}')">${esc(en)}</button>`).join('')}</div>`;
+  const mgrid = `<div class="grid" id="mgrid">${mats.map((e) => card(e).replace('<a class="card"', `<a class="card" data-type="${esc(e.type)}"`)).join('')}${plusCard(`#/write?kind=research&project=${enc(id)}`, '재료 더하기', 'Add material')}</div>`;
+  const tgrid = `<div class="grid">${tasks.map(card).join('')}${plusCard(`#/write?kind=research&type=task&project=${enc(id)}`, '태스크 더하기', 'Add task')}</div>`;
+  const step = (i, name, n) => `<button type="button" class="st s${i}" onclick="pgo(${i})">${name}${n !== null ? ` <span class="n">${n}</span>` : ''}</button>`;
+  const foot = (prev, next) => `<div class="pfoot">${prev ? `<button type="button" class="btn ghost" onclick="pgo(${prev[0]})">← ${prev[1]}</button>` : '<span></span>'}${next ? `<button type="button" class="btn ghost" onclick="pgo(${next[0]})">${next[1]} →</button>` : '<span></span>'}</div>`;
+  const edit = isAdmin() ? `<a href="#/edit/${enc(id)}" style="color:#111">${L('고치기', 'Edit')}</a>` : '';
+  return page('projects', `
+    <div class="phead"><a class="back" href="#/projects?s=${p.sub === 'past' ? 'past' : 'ongoing'}">← Projects</a>${edit}</div>
+    <section class="ptitle"><h1>${titleOf(p)}</h1><span class="muted">${p.sub === 'past' ? 'Past' : 'Ongoing'} · ${esc(p.date || '')}</span></section>
+    <section class="pager P${PG.id === id ? PG.i : (PG = { id, i: 0 }).i}" id="pager">
+      <nav class="steps">${step(0, 'Sketch', null)}<span class="arr">→</span>${step(1, 'Materials', mats.length)}<span class="arr">→</span>${step(2, 'Tasks', tasks.length)}<span class="pgn"><span class="n0">1 / 3</span><span class="n1">2 / 3</span><span class="n2">3 / 3</span></span></nav>
+      <div class="vp"><div class="trk">
+        <div class="pnl">${sketch}${foot(null, [1, 'Materials'])}</div>
+        <div class="pnl">${chipsRow}${quickNote(id)}${mgrid}${foot([0, 'Sketch'], [2, 'Tasks'])}</div>
+        <div class="pnl">${tgrid}${foot([1, 'Materials'], null)}</div>
+      </div></div>
+    </section>`);
+}
+let PG = { id: '', i: 0 };
+window.pgo = (i) => { const el = document.getElementById('pager'); if (el) { PG.i = i; el.className = 'pager P' + i; window.scrollTo({ top: el.offsetTop - 20, behavior: 'smooth' }); } };
+window.mfilter = (btn, t) => {
+  btn.parentElement.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b === btn));
+  document.querySelectorAll('#mgrid .card[data-type]').forEach((c) => { c.style.display = !t || c.dataset.type === t ? '' : 'none'; });
+};
+window.qnote = async (ev, pid) => {
+  ev.preventDefault();
+  const inp = ev.target.q; const text = inp.value.trim(); if (!text) return;
+  inp.disabled = true;
+  try {
+    await api('/entries', { method: 'POST', body: JSON.stringify({ kind: 'research', type: 'memo', title: text.slice(0, 40), body: text, date: today(), files: '[]', project: pid || null, visibility: '나만 보기' }) });
+    refresh(); const y = window.scrollY; await route(); window.scrollTo(0, y);
+  } catch (err) { inp.disabled = false; alert(err.message); }
+};
+
+// ---------- Activities ----------
+async function activitiesPage(q) {
+  const s = q.get('s');
+  const A = await all();
+  const act = ACTS.find((x) => x[0] === s);
+  let body;
+  if (!s) body = grid(A.filter((e) => e.kind === 'practice').sort(sortDate));
+  else if (s === 'performance') {
     const ws = await works();
     const count = (slug) => A.filter((e) => e.kind === 'practice' && e.work === slug).length;
     body = `<div class="grid">${ws.map((w) => {
       const c = count(w.slug);
       return `<a class="card" href="#/p/${enc(w.slug)}"><div class="thumb">${w.images && w.images[0] ? `<img loading="lazy" src="${esc(img(w.images[0]))}" alt="">` : ''}</div><div class="cb"><span class="lab">${w.type === 'Collaborative Work' ? 'Collaboration' : 'Performance'} · ${esc(w.year)}</span><span class="t">${L(esc(w.ko), esc(w.en || w.ko))}</span><span class="d"><span>${c ? L(`기록 ${c}`, `${c} records`) : L('기록 없음', 'No records yet')}</span></span></div></a>`;
     }).join('')}</div>`;
-  } else {
-    body = grid(A.filter((e) => e.kind === 'practice' && e.sub === s).sort(sortDate));
-  }
-  return page('practice', `<div class="tabs"><nav class="tabrow last">${row}</nav></div>${body}`);
+  } else body = grid(A.filter((e) => e.kind === 'practice' && act && act[2].includes(e.sub)).sort(sortDate));
+  const plusHref = `#/write?kind=practice${act ? '&sub=' + act[2][0] : ''}`;
+  return page('activities', tabs2('#/activities', s, ACTS.map(([k, en]) => [k, en]), plusHref) + body);
 }
 
 async function linksList(id) {
@@ -230,14 +304,14 @@ async function linksList(id) {
   return `<div class="rows">${ls.map((x) => {
     if (x.url) return `<a href="${esc(x.url)}" target="_blank" rel="noopener"><span class="lab">Link</span><span>${esc(x.label || x.url)}</span><span class="m">↗</span></a>`;
     if (x.workLink) return `<a href="#/p/${enc(x.workLink)}"><span class="lab">Work</span><span>${workName(x.workLink)}</span><span class="m"></span></a>`;
-    const where = x.kind === 'question' ? 'Question' : x.kind === 'term' ? 'Vocabulary' : x.kind === 'reference' ? 'Reference' : typeEn(x.type);
-    return `<a href="#/e/${enc(x.id)}"><span class="lab">${esc(where)}</span><span>${titleOf(x)}</span><span class="m">${esc(x.date || '')}</span></a>`;
+    const where = x.kind === 'question' ? 'Question' : x.kind === 'term' ? 'Glossary' : x.kind === 'reference' ? 'Reference' : x.kind === 'project' ? 'Project' : typeEn(x.type);
+    return `<a href="${x.kind === 'project' ? '#/pj/' : '#/e/'}${enc(x.id)}"><span class="lab">${esc(where)}</span><span>${titleOf(x)}</span><span class="m">${esc(x.date || '')}</span></a>`;
   }).join('')}</div>`;
 }
 
 async function workPage(slug, q) {
   const ws = await works(); const w = ws.find((x) => x.slug === slug);
-  if (!w) return page('practice', `<p class="empty" style="padding-top:40px">${L('작품을 찾지 못했어요.', 'Work not found.')}</p>`);
+  if (!w) return page('activities', `<p class="empty" style="padding-top:40px">${L('작품을 찾지 못했어요.', 'Work not found.')}</p>`);
   const t = q.get('t');
   const base = `#/p/${enc(slug)}`;
   const conn = t === 'conn';
@@ -246,22 +320,26 @@ async function workPage(slug, q) {
   const row1 = tabBtn(base, !t, 'Latest') + tabBtn(base + '?t=conn', conn, 'Connection') + plusBtn(`#/write?kind=practice&sub=performance&work=${enc(slug)}${t && !conn ? '&type=' + t : ''}`);
   const row2 = TYPES.performance.map(([k, , en]) => tabBtn(`${base}?t=${k}`, t === k, en)).join('');
   const body = conn ? await linksList('work~' + slug) : grid(list);
-  return page('practice', `
-    <a class="back" href="#/practice">← Performance</a>
+  return page('activities', `
+    <a class="back" href="#/activities?s=performance">← Performances</a>
     <section class="ptitle"><h1>${L(esc(w.ko), esc(w.en || w.ko))} <small>${esc(w.year)}</small></h1>${w.home ? `<a href="${esc(w.home)}" target="_blank" rel="noopener">${L('작업 소개', 'About the work')} ↗</a>` : ''}</section>
     <div class="tabs"><nav class="tabrow">${row1}</nav><nav class="tabrow last">${row2}</nav></div>${body}`);
 }
 
-async function vocabularyPage() {
-  const list = (await all()).filter((e) => e.kind === 'term').sort((a, b) => String(a.title || '').localeCompare(String(b.title || ''), 'ko'));
-  const rows = list.map((e) => `<a href="#/e/${enc(e.id)}"><span class="w">${esc(e.title || '')}${e.title_en ? `<small>${esc(e.title_en)}</small>` : ''}</span><span class="def">${e.locked ? L('열람 신청 후 볼 수 있어요', 'Available on request') : esc((lang === 'en' && e.body_en ? e.body_en : e.body || '').slice(0, 180))}</span><span class="lab">${e.work ? workName(e.work) : ''}</span></a>`).join('');
-  return page('vocabulary', `<div class="tabs"><nav class="tabrow last"><span class="tb on">Vocabulary</span>${plusBtn('#/write?kind=term')}</nav></div>${list.length ? `<div class="terms">${rows}</div>` : `<p class="empty">${L('아직 어휘가 없어요.', 'No terms yet.')}</p>`}`);
+// ---------- Glossary ----------
+async function glossaryPage(q) {
+  const s = q.get('s');
+  const list = (await all()).filter((e) => e.kind === 'term' && (!s || e.sub === s)).sort(sortDate);
+  const whoName = (k) => (WHO.find((w) => w[0] === k) || [, ''])[1];
+  const rows = list.map((e) => `<a href="#/e/${enc(e.id)}"><span class="w">${esc(e.title || '')}${e.title_en ? `<small>${esc(e.title_en)}</small>` : ''}</span><span class="def">${e.locked ? L('열람 신청 후 볼 수 있어요', 'Available on request') : esc((lang === 'en' && e.body_en ? e.body_en : e.body || '').slice(0, 180))}</span><span class="lab">${esc(whoName(e.sub))}<br>${esc(e.date || '')}</span></a>`).join('');
+  return page('glossary', tabs2('#/glossary', s, WHO, `#/write?kind=term${s ? '&sub=' + s : ''}`) + (list.length ? `<div class="terms">${rows}</div>` : `<p class="empty">${L('아직 용어가 없어요.', 'No terms yet.')}</p>`));
 }
 
+// ---------- References ----------
 async function referencesPage(q) {
-  const t = q.get('t');
-  const list = (await all()).filter((e) => e.kind === 'reference' && (!t || e.type === t)).sort(sortDate);
-  return page('references', tabsTwoRows('#/references', t, TYPES.reference, `#/write?kind=reference${t ? '&type=' + t : ''}`) + grid(list));
+  const s = q.get('s');
+  const list = (await all()).filter((e) => e.kind === 'reference' && (!s || e.sub === s)).sort(sortDate);
+  return page('references', tabs2('#/references', s, WHY, `#/write?kind=reference${s ? '&sub=' + s : ''}`) + grid(list));
 }
 
 async function accessPage() {
@@ -325,10 +403,14 @@ async function entryPage(id) {
   if (!e) { try { e = norm(await api('/entries/' + enc(id))); } catch { e = null; } }
   if (!e) return page('', `<p class="empty" style="padding-top:40px">${L('기록을 찾지 못했어요.', 'Record not found.')}</p>`);
   await works();
-  const sec = { question: 'questions', research: 'research', practice: 'practice', term: 'vocabulary', reference: 'references' }[e.kind] || '';
-  let backHref = '#/' + sec; let backLabel = { questions: 'Questions', research: 'Research', practice: 'Practice', vocabulary: 'Vocabulary', references: 'References' }[sec] || '';
-  if (e.kind === 'practice' && e.work) { backHref = '#/p/' + enc(e.work); backLabel = workName(e.work); }
-  else if (e.kind === 'practice' && e.sub) { backHref = '#/practice?s=' + e.sub; backLabel = (SUBS.find((s) => s[0] === e.sub) || [, , e.sub])[2]; }
+  const sec = { question: 'questions', research: 'projects', practice: 'activities', term: 'glossary', reference: 'references' }[e.kind] || '';
+  let backHref = '#/' + sec; let backLabel = { questions: 'Questions', projects: 'Projects', activities: 'Activities', glossary: 'Glossary', references: 'References' }[sec] || '';
+  const pj = e.kind === 'research' && e.project ? projOf(e.project) : null;
+  if (pj) { backHref = '#/pj/' + enc(pj.id); backLabel = titleOf(pj); }
+  else if (e.kind === 'research') { backHref = '#/projects?s=fragments'; backLabel = 'Fragments'; }
+  else if (e.kind === 'practice' && e.work) { backHref = '#/p/' + enc(e.work); backLabel = workName(e.work); }
+  else if (e.kind === 'practice' && e.sub) { const a = ACTS.find((x) => x[2].includes(e.sub)); if (a) { backHref = '#/activities?s=' + a[0]; backLabel = a[1]; } }
+  else if (e.kind === 'question' && e.sub) { backHref = '#/questions?s=' + e.sub; backLabel = threadName(e.sub); }
   const edit = (isAdmin() ? `<span class="vis">${L(esc(e.visibility), esc(VIS_EN[e.visibility] || ''))}</span><a href="#/edit/${enc(e.id)}">${L('고치기', 'Edit')}</a>` : '');
   const head = `<section class="crumb"><div class="l"><a href="${backHref}">← ${backLabel}</a><span>/</span><span class="lab" style="font-size:13px">${esc(typeEn(e.type))}</span></div><div class="r">${edit}</div></section>
     <section class="dtitle"><h1>${titleOf(e)}</h1><span>${esc(typeEn(e.type))}${e.date ? ' · ' + esc(e.date) : ''}</span></section>`;
@@ -353,8 +435,8 @@ async function entryPage(id) {
   const media = mainMedia || grid ? `<section class="media">${mainMedia}${grid}</section>` : '';
   const drive = files.filter((u) => driveId(u) || (!ytId(u) && !isImg(u) && /^https?:/.test(u)) || (isR2(u) && !isImg(u) && !isAudio(u)));
   // 내용
-  const where = e.work ? workName(e.work) : e.sub ? (SUBS.find((s) => s[0] === e.sub) || [, , e.sub])[2] : '';
-  const det = [['Type', esc(typeEn(e.type))], ['Date', esc(e.date || '')], where ? ['Work', where] : null, isAdmin() ? ['Visibility', L(esc(e.visibility), esc(VIS_EN[e.visibility] || ''))] : null, e.rights ? ['Rights', esc(e.rights)] : null, ['Language', e.title_en || e.body_en ? 'KO · EN' : 'KO']]
+  const where = e.work ? workName(e.work) : pj ? titleOf(pj) : '';
+  const det = [['Type', esc(typeEn(e.type))], ['Date', esc(e.date || '')], where ? [pj ? 'Project' : 'Work', where] : null, isAdmin() ? ['Visibility', L(esc(e.visibility), esc(VIS_EN[e.visibility] || ''))] : null, e.rights ? ['Rights', esc(e.rights)] : null, ['Language', e.title_en || e.body_en ? 'KO · EN' : 'KO']]
     .filter(Boolean).map(([k, v]) => `<span class="lab">${k}</span><span>${v}</span>`).join('');
   const links = drive.length ? `<span class="lab">Files</span><span>${drive.map((u) => `<a href="${esc(fileUrl(u))}" target="_blank" rel="noopener" style="text-decoration:underline">${isR2(u) ? esc(fileName(u)) : driveId(u) ? 'Google Drive' : esc(new URL(u).hostname)} ↗</a>`).join('<br>')}</span>` : '';
   const ko = esc(e.body || ''); const en = esc(e.body_en || '');
@@ -373,7 +455,7 @@ let FORM = null; // 쓰는 중인 값
 function chips(name, opts, cur, onchange) {
   return `<div class="chips">${opts.map(([k, ko, en]) => `<label><input type="radio" name="${name}" value="${k}" ${k === cur ? 'checked' : ''} onchange="${onchange}('${k}')">${ko} ${en === ko ? '' : esc(en)}</label>`).join('')}</div>`;
 }
-function typeListFor(f) { return f.kind === 'practice' ? (f.sub === 'performance' ? TYPES.performance : TYPES.practice) : TYPES[f.kind] || []; }
+function typeListFor(f) { return f.kind === 'practice' ? (f.sub === 'performance' ? TYPES.performance : TYPES.practice) : f.kind === 'project' ? [] : TYPES[f.kind] || []; }
 async function writePage(id, q) {
   if (!isAdmin()) return page('access', `<p class="empty" style="padding-top:40px">${L('로그인이 필요해요.', 'Please log in.')} <a href="#/access" style="text-decoration:underline">${L('로그인', 'Log in')} →</a></p>`);
   const ws = await works();
@@ -381,26 +463,30 @@ async function writePage(id, q) {
     let e = {};
     if (id) { try { e = norm(await api('/entries/' + enc(id))); } catch { e = {}; } }
     else {
-      e = { kind: q.get('kind') || 'research', sub: q.get('sub') || '', work: q.get('work') || '', type: q.get('type') || '', date: today(), visibility: '나만 보기' };
-      if (e.kind === 'practice' && !e.sub) e.sub = 'performance';
+      e = { kind: q.get('kind') || 'research', sub: q.get('sub') || '', work: q.get('work') || '', project: q.get('project') || '', type: q.get('type') || '', date: today(), visibility: '나만 보기' };
+      if (!e.sub) e.sub = { practice: 'performance', project: 'ongoing', term: 'mine', reference: 'curiosity' }[e.kind] || '';
     }
     let links = [];
     if (id) { try { links = (await api('/entries/' + enc(id) + '/links')).map((x) => (x.url ? { url: x.url, label: x.label } : x.workLink ? { id: 'work~' + x.workLink, label: (workBy(x.workLink) || {}).ko || x.workLink } : { id: x.id, label: x.title || x.title_en || x.id })); } catch {} }
-    FORM = { ...e, files: (e.fileList || []).join('\n'), links, _for: id || 'new:' + q.toString(), _ctx: !id && !!(q.get('kind') && (q.get('kind') !== 'practice' || q.get('work') || q.get('sub'))), _id: id || null };
+    FORM = { ...e, files: (e.fileList || []).join('\n'), links, _for: id || 'new:' + q.toString(), _ctx: !id && !!q.get('kind'), _id: id || null };
     if (!typeListFor(FORM).some(([k]) => k === FORM.type)) FORM.type = (typeListFor(FORM)[0] || [''])[0];
   }
   const f = FORM;
-  const menuOpts = [['research', '리서치', 'Research'], ['practice', '실천', 'Practice'], ['term', '어휘', 'Vocabulary'], ['reference', '레퍼런스', 'References'], ['question', '질문', 'Questions']];
+  const menuOpts = [['question', 'Questions', 'Questions'], ['research', 'Projects', 'Projects'], ['project', 'New project', 'New project'], ['practice', 'Activities', 'Activities'], ['term', 'Glossary', 'Glossary'], ['reference', 'References', 'References']];
   const kindName = (menuOpts.find((m) => m[0] === f.kind) || [, f.kind, f.kind]);
-  const subName = (SUBS.find((s) => s[0] === f.sub) || [, f.sub, f.sub]);
-  const ctxLine = [L(kindName[1], kindName[2])];
-  if (f.kind === 'practice') ctxLine.push(L(subName[1], subName[2]));
+  const projects = (ALL || []).filter((x) => x.kind === 'project').sort(sortDate);
+  const subOpts = { question: THREADS.map(([k, , en]) => [k, en, en]), project: [['ongoing', 'Ongoing', 'Ongoing'], ['past', 'Past', 'Past']], practice: ACT_SUBS.map(([k, en]) => [k, en, en]), term: WHO.map(([k, en]) => [k, en, en]), reference: WHY.map(([k, en]) => [k, en, en]) }[f.kind];
+  const subName = subOpts ? (subOpts.find((x) => x[0] === f.sub) || [, '', ''])[2] : '';
+  const ctxLine = [esc(kindName[2])];
+  if (f.kind === 'research') ctxLine.push(f.project && projOf(f.project) ? titleOf(projOf(f.project)) : 'Fragments');
+  else if (subName) ctxLine.push(esc(subName));
   if (f.kind === 'practice' && f.work) ctxLine.push(workName(f.work));
+  const projField = f.kind === 'research' ? `<div class="f"><label class="lab" for="proj">Project</label><select id="proj" class="in" onchange="F.set('project',this.value)"><option value="">Fragments — ${T('어디에도 속하지 않음', 'not in a project')}</option>${projects.map((x) => `<option value="${esc(x.id)}" ${x.id === f.project ? 'selected' : ''}>${esc(x.title || x.title_en || '')}${x.sub === 'past' ? ' (Past)' : ''}</option>`).join('')}</select></div>` : '';
+  const subField = subOpts ? `<div class="f"><span class="lab">${f.kind === 'question' ? 'Thread' : f.kind === 'term' ? 'Who' : f.kind === 'reference' ? 'Why' : f.kind === 'project' ? 'Status' : 'Where'}</span>${chips('sub', subOpts, f.sub, 'F.sub')}</div>` : '';
+  const workField = f.kind === 'practice' && f.sub === 'performance' ? `<div class="f"><label class="lab" for="work">${L('작품', 'Work')}</label><select id="work" class="in" onchange="F.set('work',this.value)"><option value="">${T('작품 고르기', 'Choose a work')}</option>${ws.map((w) => `<option value="${esc(w.slug)}" ${w.slug === f.work ? 'selected' : ''}>${esc(w.ko)} · ${esc(w.en || '')}</option>`).join('')}</select></div>` : '';
   const where = f._ctx
     ? `<div class="ctx"><span>${ctxLine.join(' <span class="g">›</span> ')}</span><button type="button" onclick="F.open()">${L('바꾸기', 'Change')}</button></div>`
-    : `<div class="f"><span class="lab">Menu</span>${chips('kind', menuOpts, f.kind, 'F.kind')}<span class="hint">${L('어느 메뉴에 들어갈 기록인지 골라요', 'Choose which menu this record belongs to')}</span></div>
-      ${f.kind === 'practice' ? `<div class="box2"><div class="f"><span class="lab">${L('실천 › 어디에', 'Practice › where')}</span>${chips('sub', SUBS, f.sub, 'F.sub')}</div>
-        <div class="f"><label class="lab" for="work">${L('작품', 'Work')}</label><select id="work" class="in" onchange="F.set('work',this.value)"><option value="">${T('작품에 속하지 않음', 'Not tied to a work')}</option>${ws.map((w) => `<option value="${esc(w.slug)}" ${w.slug === f.work ? 'selected' : ''}>${esc(w.ko)} · ${esc(w.en || '')}</option>`).join('')}</select><span class="hint">${L('공연이면 작품을 골라요. 어느 작품에도 속하지 않으면 메뉴에서 리서치를 고르세요', 'For a performance, choose the work. If it belongs to no work, choose Research')}</span></div></div>` : ''}`;
+    : `<div class="f"><span class="lab">Menu</span>${chips('kind', menuOpts, f.kind, 'F.kind')}</div>${subField}${projField}${workField}`;
   const types = typeListFor(f);
 
   const isScore = ['score', 'task'].includes(f.type);
@@ -438,7 +524,7 @@ const F = {
   set(k, v) { FORM[k] = v; },
   rerender() { const y = window.scrollY; route().then(() => window.scrollTo(0, y)); },
   open() { FORM._ctx = false; F.rerender(); },
-  kind(k) { FORM.kind = k; if (k === 'practice' && !FORM.sub) FORM.sub = 'performance'; if (k !== 'practice') { FORM.sub = ''; FORM.work = ''; } FORM.type = (typeListFor(FORM)[0] || [''])[0]; F.rerender(); },
+  kind(k) { FORM.kind = k; FORM.sub = { practice: 'performance', project: 'ongoing', term: 'mine', reference: 'curiosity' }[k] || ''; if (k !== 'practice') FORM.work = ''; if (k !== 'research') FORM.project = ''; FORM.type = (typeListFor(FORM)[0] || [''])[0]; F.rerender(); },
   sub(s) { FORM.sub = s; FORM.type = (typeListFor(FORM)[0] || [''])[0]; F.rerender(); },
   type(t) { FORM.type = t; F.rerender(); },
   unlink(i) { FORM.links.splice(i, 1); F.rerender(); },
@@ -484,7 +570,7 @@ const F = {
     const A = await all(); const W = await works();
     const hits = [
       ...W.filter((w) => (w.ko + ' ' + (w.en || '')).toLowerCase().includes(s)).map((w) => ({ id: 'work~' + w.slug, label: w.ko, where: 'Work' })),
-      ...A.filter((e) => e.id !== FORM._id && ((e.title || '') + ' ' + (e.title_en || '')).toLowerCase().includes(s)).map((e) => ({ id: e.id, label: e.title || e.title_en, where: e.kind === 'question' ? 'Question' : e.kind === 'term' ? 'Vocabulary' : typeEn(e.type) })),
+      ...A.filter((e) => e.id !== FORM._id && ((e.title || '') + ' ' + (e.title_en || '')).toLowerCase().includes(s)).map((e) => ({ id: e.id, label: e.title || e.title_en, where: e.kind === 'question' ? 'Question' : e.kind === 'term' ? 'Glossary' : e.kind === 'project' ? 'Project' : typeEn(e.type) })),
     ].slice(0, 12);
     box.innerHTML = hits.length ? `<div class="sugg">${hits.map((h) => `<button type="button" onclick='F.link(${JSON.stringify({ id: h.id, label: h.label })})'><span class="lab">${esc(h.where)}</span><span>${esc(h.label)}</span></button>`).join('')}</div>` : '';
   },
@@ -493,14 +579,14 @@ const F = {
     const msg = document.getElementById('msg'); msg.className = 'msg'; msg.textContent = T('저장하는 중…', 'Saving…');
     const f = FORM;
     const files = String(f.files || '').split('\n').map((s) => s.trim()).filter(Boolean);
-    const body = { kind: f.kind, sub: f.kind === 'practice' ? f.sub || 'performance' : null, work: f.kind === 'practice' && f.sub === 'performance' ? f.work || null : f.work || null, type: f.type || null, title: f.title || '', title_en: f.title_en || null, body: f.body || '', body_en: f.body_en || null, date: f.date || today(), files: JSON.stringify(files), href: files[0] || null, thumb: null, rights: f.rights || null, score: ['score', 'task'].includes(f.type) ? f.score || null : null, score_en: ['score', 'task'].includes(f.type) ? f.score_en || null : null, follow: null, visibility: f.visibility || '나만 보기' };
+    const body = { kind: f.kind, sub: f.kind === 'research' ? null : f.sub || null, work: f.kind === 'practice' && f.sub === 'performance' ? f.work || null : null, project: f.kind === 'research' ? f.project || null : null, type: f.kind === 'project' ? 'project' : f.type || null, title: f.title || '', title_en: f.title_en || null, body: f.body || '', body_en: f.body_en || null, date: f.date || today(), files: JSON.stringify(files), href: files[0] || null, thumb: null, rights: f.rights || null, score: ['score', 'task'].includes(f.type) ? f.score || null : null, score_en: ['score', 'task'].includes(f.type) ? f.score_en || null : null, follow: null, visibility: f.visibility || '나만 보기' };
     if (body.kind === 'practice' && body.sub === 'performance' && !body.work) { msg.textContent = T('공연이면 작품을 골라 주세요.', 'Please choose the work.'); return; }
     try {
       let id = f._id;
       if (id) await api('/entries/' + enc(id), { method: 'PUT', body: JSON.stringify(body) });
       else id = (await api('/entries', { method: 'POST', body: JSON.stringify(body) })).id;
       await api('/entries/' + enc(id) + '/links', { method: 'PUT', body: JSON.stringify({ items: f.links.map((l) => (l.url ? { url: l.url, label: l.label } : { id: l.id })) }) });
-      refresh(); FORM = null; location.hash = '#/e/' + enc(id);
+      refresh(); FORM = null; location.hash = (f.kind === 'project' ? '#/pj/' : '#/e/') + enc(id);
     } catch (err) { msg.textContent = err.message; }
   },
   async del() {
@@ -552,14 +638,19 @@ async function route() {
   const parts = p.split('/').map(decodeURIComponent);
   await all(); await works();
   let html;
+  // 옛 주소는 새 메뉴로
+  const alias = { research: 'projects', practice: 'activities', vocabulary: 'glossary' };
+  if (alias[parts[0]]) { location.replace('#/' + alias[parts[0]]); return; }
+  if (parts[0] === 'e' && projOf(parts[1])) { location.replace('#/pj/' + enc(parts[1])); return; }
   switch (parts[0]) {
     case '': html = await homePage(); break;
-    case 'questions': html = await questionsPage(); break;
-    case 'research': html = await researchPage(q); break;
-    case 'practice': html = await practicePage(q); break;
+    case 'questions': html = await questionsPage(q); break;
+    case 'projects': html = await projectsPage(q); break;
+    case 'pj': html = await projectPage(parts[1]); break;
+    case 'activities': html = await activitiesPage(q); break;
     case 'p': html = await workPage(parts[1], q); break;
     case 'e': html = await entryPage(parts[1]); break;
-    case 'vocabulary': html = await vocabularyPage(); break;
+    case 'glossary': html = await glossaryPage(q); break;
     case 'references': html = await referencesPage(q); break;
     case 'access': html = await accessPage(); break;
     case 'write': html = await writePage(null, q); break;
