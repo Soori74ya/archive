@@ -38,7 +38,7 @@ const TYPES = {
   research: [['memo', '메모', 'Memo'], ['task', '태스크', 'Task'], ['writing', '글', 'Writing'], ['drawing', '드로잉', 'Drawing'], ['photo', '사진', 'Photo'], ['video', '영상', 'Video'], ['rec', '녹음', 'Recording']],
   performance: [['score', '스코어', 'Score'], ['task', '태스크', 'Task'], ['journal', '일지', 'Journal'], ['rvideo', '리허설 영상', 'Rehearsal video'], ['rphoto', '리허설 사진', 'Rehearsal photo'], ['rec', '녹음', 'Recording']],
   practice: [['plan', '진행안', 'Plan'], ['score', '스코어', 'Score'], ['task', '태스크', 'Task'], ['note', '노트', 'Note'], ['draft', '원고', 'Draft'], ['photo', '사진', 'Photo'], ['video', '영상', 'Video'], ['rec', '녹음', 'Recording']],
-  reference: [['book', '책·글', 'Books & Texts'], ['artist', '작가·작품', 'Artists & Works'], ['show', '공연·전시', 'Performances & Exhibitions'], ['concept', '개념', 'Concepts'], ['media', '영상·음악', 'Video & Music'], ['image', '이미지', 'Images']],
+  reference: [['book', '책·글', 'Books & Texts'], ['artist', '작가·작품', 'Artists & Works'], ['show', '공연·전시', 'Performances & Exhibitions'], ['concept', '개념', 'Concepts'], ['media', '영상·음악', 'Video & Music'], ['image', '이미지', 'Images'], ['link', '링크', 'Links']],
   term: [['term', '어휘', 'Term']],
   question: [['question', '질문', 'Question']],
 };
@@ -151,6 +151,7 @@ function page(current, main, opts) {
 const plusBtn = (href) => (isAdmin() ? `<a class="plus" href="${href}" aria-label="새 기록 쓰기"><span class="box">+</span><span class="tip">${L('새 기록 쓰기', 'New record')}</span></a>` : '');
 
 function wave() { return [8, 14, 22, 30, 18, 26, 34, 20, 12, 24, 16, 28, 10, 18, 6].map((h) => `<i style="height:${h}px"></i>`).join(''); }
+const SEL = new Set();
 function card(e) {
   let top;
   if (e.locked) top = `<div class="thumb lock">${L(esc(e.visibility), esc(VIS_EN[e.visibility] || ''))}</div>`;
@@ -164,7 +165,8 @@ function card(e) {
     }
   }
   const vis = isAdmin() && e.visibility !== '공개' ? `<span class="vis">${L(esc(e.visibility), esc(VIS_EN[e.visibility] || ''))}</span>` : '';
-  return `<a class="card" href="#/e/${enc(e.id)}">${top}<div class="cb"><span class="lab">${esc(typeEn(e.type))}</span><span class="t">${titleOf(e)}</span><span class="d"><span>${esc(e.date || '')}</span>${vis}</span></div></a>`;
+  const pk = isAdmin() && !e.locked ? `<span class="pick${SEL.has(e.id) ? ' on' : ''}" role="checkbox" aria-label="${T('고르기', 'Select')}" onclick="pick(event,'${enc(e.id)}')"></span>` : '';
+  return `<a class="card${SEL.has(e.id) ? ' sel' : ''}" data-id="${esc(e.id)}" href="#/e/${enc(e.id)}">${pk}${top}<div class="cb"><span class="lab">${esc(typeEn(e.type))}</span><span class="t">${titleOf(e)}</span><span class="d"><span>${esc(e.date || '')}</span>${vis}</span></div></a>`;
 }
 const grid = (list) => (list.length ? `<div class="grid">${list.map(card).join('')}</div>` : `<p class="empty">${L('아직 기록이 없어요.', 'No records yet.')}</p>`);
 const tabBtn = (href, on, label) => `<a class="tb${on ? ' on' : ''}" href="${href}">${label}</a>`;
@@ -173,16 +175,16 @@ const sortDate = (a, b) => String(b.date || '').localeCompare(String(a.date || '
 // ---------- 화면들 ----------
 async function homePage() {
   // 공개 기록 하나를 골라 첫 화면에 띄운다: 이미지가 있으면 이미지, 영상이면 영상 화면, 없으면 글 한 줄
-  const list = (await all()).filter((e) => e.visibility === '공개' && ['research', 'practice'].includes(e.kind) && (autoThumb(e) || (e.body || '').trim()));
+  const list = (await all()).filter((e) => e.visibility === '공개' && e.kind !== 'project' && (autoThumb(e) || (e.body || '').trim() || (e.kind === 'question' && e.title)));
   let main = '';
   if (list.length) {
     const e = list[Math.floor(Math.random() * list.length)];
     const meta = `<span class="m">${esc(typeEn(e.type))} · ${e.work ? workName(e.work) + ' · ' : ''}${esc(e.date || '')} →</span>`;
     const t = autoThumb(e);
     if (t) {
-      main = `<div class="oneline"><a href="#/e/${enc(e.id)}" class="oneimg"><span class="pic"><img src="${esc(t)}" alt="">${isVideo(e) ? '<span class="play">▶</span>' : ''}</span><span class="cap">${titleOf(e)}</span>${meta}</a></div>`;
+      main = `<div class="oneline"><a href="#/e/${enc(e.id)}" class="oneimg sz-${esc(e.size || 'm')}"><span class="pic"><img src="${esc(t)}" alt="">${isVideo(e) ? '<span class="play">▶</span>' : ''}</span><span class="cap">${titleOf(e)}</span>${meta}</a></div>`;
     } else {
-      const body = lang === 'en' && e.body_en ? e.body_en : e.body;
+      const body = (lang === 'en' && e.body_en ? e.body_en : e.body) || (lang === 'en' && e.title_en ? e.title_en : e.title) || '';
       const s = body.split(/(?<=[.!?。”"])\s+|\n/)[0].slice(0, 160);
       main = `<div class="oneline"><a href="#/e/${enc(e.id)}"><span class="s">${esc(s)}</span>${meta}</a></div>`;
     }
@@ -206,13 +208,15 @@ async function questionsPage(q) {
 }
 
 // ---------- Projects ----------
+let PG = { id: '', i: 0 };
 const projOf = (id) => (ALL || []).find((e) => e.id === id && e.kind === 'project');
 function pcard(p) {
-  const A = ALL || [];
-  const n = A.filter((e) => e.kind === 'research' && e.project === p.id).length;
+  const A = (ALL || []).filter((e) => e.kind === 'research' && e.project === p.id);
+  const nt = A.filter((e) => e.type === 'task').length; const nm = A.length - nt;
   const t = autoThumb(p);
+  const href = `#/pj/${enc(p.id)}`;
   const top = p.locked ? `<div class="thumb lock">${L(esc(p.visibility), esc(VIS_EN[p.visibility] || ''))}</div>` : t ? `<div class="thumb"><img loading="lazy" src="${esc(t)}" alt=""></div>` : `<div class="thumb txt">${esc((p.body || '').slice(0, 160))}</div>`;
-  return `<a class="card" href="#/pj/${enc(p.id)}">${top}<div class="cb"><span class="lab"><span class="cnt">${L(`기록 ${n}`, `${n} records`)}</span><span>${p.sub === 'past' ? 'Past' : 'Ongoing'}</span></span><span class="t">${titleOf(p)}</span><span class="d"><span>${esc(p.date || '')}</span></span></div></a>`;
+  return `<div class="card pcard"><a href="${href}">${top}</a><div class="cb"><a href="${href}" class="cbl"><span class="lab"><span>${p.sub === 'past' ? 'Past' : 'Ongoing'}</span><span>${esc(p.date || '')}</span></span><span class="t">${titleOf(p)}</span></a><nav class="pjump"><a href="${href}?p=0">Sketch</a><a href="${href}?p=1">Materials ${nm}</a><a href="${href}?p=2">Tasks ${nt}</a></nav></div></div>`;
 }
 const quickNote = (pid) => (isAdmin() ? `<form class="quick" onsubmit="qnote(event,'${pid || ''}')"><input class="in" name="q" placeholder="${T('떠오른 생각을 바로 적기…', 'Write a thought…')}" autocomplete="off"><button class="btn">Note</button></form>` : '');
 const plusCard = (href, ko, en) => (isAdmin() ? `<a class="card pluscard" href="${href}"><div class="thumb">+</div><div class="cb"><span class="t">${L(ko, en)}</span></div></a>` : '');
@@ -232,7 +236,8 @@ async function projectsPage(q) {
   return page('projects', tabs2('#/projects', s, PSUBS, plusHref) + body);
 }
 
-async function projectPage(id) {
+async function projectPage(id, q) {
+  const want = q && q.get('p'); if (want !== null && want !== undefined && want !== '') PG = { id, i: Math.max(0, Math.min(2, +want || 0)) };
   const A = await all();
   const p = projOf(id);
   if (!p) return page('projects', `<p class="empty" style="padding-top:40px">${L('프로젝트를 찾지 못했어요.', 'Project not found.')}</p>`);
@@ -261,7 +266,6 @@ async function projectPage(id) {
       </div></div>
     </section>`);
 }
-let PG = { id: '', i: 0 };
 window.pgo = (i) => { const el = document.getElementById('pager'); if (el) { PG.i = i; el.className = 'pager P' + i; window.scrollTo({ top: el.offsetTop - 20, behavior: 'smooth' }); } };
 window.mfilter = (btn, t) => {
   btn.parentElement.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b === btn));
@@ -411,7 +415,7 @@ async function entryPage(id) {
   else if (e.kind === 'practice' && e.work) { backHref = '#/p/' + enc(e.work); backLabel = workName(e.work); }
   else if (e.kind === 'practice' && e.sub) { const a = ACTS.find((x) => x[2].includes(e.sub)); if (a) { backHref = '#/activities?s=' + a[0]; backLabel = a[1]; } }
   else if (e.kind === 'question' && e.sub) { backHref = '#/questions?s=' + e.sub; backLabel = threadName(e.sub); }
-  const edit = (isAdmin() ? `<span class="vis">${L(esc(e.visibility), esc(VIS_EN[e.visibility] || ''))}</span><a href="#/edit/${enc(e.id)}">${L('고치기', 'Edit')}</a>` : '');
+  const edit = (isAdmin() ? `<span class="vis">${L(esc(e.visibility), esc(VIS_EN[e.visibility] || ''))}</span><button type="button" class="mvbtn" onclick="moveOpen(['${enc(e.id)}'])">→ ${L('옮기기', 'Move')}</button><a href="#/edit/${enc(e.id)}">${L('고치기', 'Edit')}</a>` : '');
   const head = `<section class="crumb"><div class="l"><a href="${backHref}">← ${backLabel}</a><span>/</span><span class="lab" style="font-size:13px">${esc(typeEn(e.type))}</span></div><div class="r">${edit}</div></section>
     <section class="dtitle"><h1>${titleOf(e)}</h1><span>${esc(typeEn(e.type))}${e.date ? ' · ' + esc(e.date) : ''}</span></section>`;
   if (e.locked) {
@@ -432,7 +436,7 @@ async function entryPage(id) {
   const lines = (s) => String(s || '').split('\n').map((x) => x.trim()).filter(Boolean);
   const sLines = lang === 'en' && e.score_en ? lines(e.score_en) : lines(e.score || e.score_en);
   const scoreBox = sLines.length ? `<section class="scorebox follow"><div class="sec-h"><span>${L('지시문', 'Instructions')}</span></div><ol class="num">${sLines.map((t, i) => `<li><span class="n">${String(i + 1).padStart(2, '0')}</span><span>${esc(t)}</span></li>`).join('')}</ol>${lang === 'en' && e.score && !e.score_en ? '<span class="konly">Korean only</span>' : ''}</section>` : '';
-  const media = mainMedia || grid ? `<section class="media">${mainMedia}${grid}</section>` : '';
+  const media = mainMedia || grid ? `<section class="media sz-${esc(e.size || 'm')}">${mainMedia}${grid}</section>` : '';
   const drive = files.filter((u) => driveId(u) || (!ytId(u) && !isImg(u) && /^https?:/.test(u)) || (isR2(u) && !isImg(u) && !isAudio(u)));
   // 내용
   const where = e.work ? workName(e.work) : pj ? titleOf(pj) : '';
@@ -510,8 +514,9 @@ async function writePage(id, q) {
       <div class="f"><span class="lab">Title</span><div class="two"><input class="in" aria-label="제목" value="${esc(f.title || '')}" oninput="F.set('title',this.value)" placeholder="제목" required><input class="in" aria-label="Title in English" value="${esc(f.title_en || '')}" oninput="F.set('title_en',this.value)" placeholder="English (optional)"></div></div>
       <div class="f"><label class="lab" for="date">Date</label><input id="date" class="in" style="max-width:220px" value="${esc(f.date || '')}" oninput="F.set('date',this.value)" placeholder="2026.11.29"></div>
       ${filesField}
+      <div class="f"><span class="lab">Size</span>${chips('size', [['s', '작게', 'S'], ['m', '보통', 'M'], ['l', '크게', 'L']], f.size || 'm', 'F.sz')}</div>
       ${scoreField}
-      <div class="f bigf"><span class="lab">Text <button type="button" class="bigbtn" onclick="bigWrite(this)">${L('⤢ 크게 쓰기', '⤢ Expand')}</button></span><div class="two"><textarea class="in" rows="7" aria-label="본문" oninput="F.set('body',this.value)">${esc(f.body || '')}</textarea><textarea class="in" rows="7" aria-label="Text in English" placeholder="English (optional)" oninput="F.set('body_en',this.value)">${esc(f.body_en || '')}</textarea></div><span class="hint">${L('짧은 글은 두 언어를 함께 적어요. 긴 글의 영어판은 기록을 따로 만들어 연결해요', 'Write short texts in both languages. For long texts, add the English version as a separate record and connect it')}</span></div>
+      <div class="f bigf"><span class="lab">Text <button type="button" class="bigbtn" onclick="bigWrite(this)">${L('⤢ 크게 쓰기', '⤢ Expand')}</button><button type="button" class="bigbtn" onclick="F.tr(this)">${L('EN 자동 번역', 'Auto-translate EN')}</button></span><div class="two"><textarea class="in" rows="7" aria-label="본문" oninput="F.set('body',this.value)">${esc(f.body || '')}</textarea><textarea class="in" rows="7" aria-label="Text in English" placeholder="English (optional)" oninput="F.set('body_en',this.value)">${esc(f.body_en || '')}</textarea></div><span class="hint">${L('짧은 글은 두 언어를 함께 적어요. 긴 글의 영어판은 기록을 따로 만들어 연결해요', 'Write short texts in both languages. For long texts, add the English version as a separate record and connect it')}</span></div>
       <div class="f"><span class="lab">Visibility</span>${vis}</div>
       <details class="more"${f.links.length || f.rights ? ' open' : ''}><summary>${L('더 보기 · 연결, 저작권', 'More · connections, rights')}</summary>
       <div class="f"><span class="lab">Connections</span>${conn}<span class="hint">${L('한쪽에서 연결하면 양쪽에 함께 나타나요', 'Connect once; it shows on both sides')}</span></div>
@@ -574,12 +579,33 @@ const F = {
     ].slice(0, 12);
     box.innerHTML = hits.length ? `<div class="sugg">${hits.map((h) => `<button type="button" onclick='F.link(${JSON.stringify({ id: h.id, label: h.label })})'><span class="lab">${esc(h.where)}</span><span>${esc(h.label)}</span></button>`).join('')}</div>` : '';
   },
+  // 비어 있는 영어 칸만 자동 번역으로 채움 (채운 뒤 직접 고칠 수 있음)
+  sz(k) { FORM.size = k; },
+  async fillEn(quiet) {
+    const f = FORM; const pairs = [['title', 'title_en'], ['body', 'body_en'], ['score', 'score_en']].filter(([k, e]) => /[가-힣]/.test(f[k] || '') && !(f[e] || '').trim());
+    if (!pairs.length) return 0;
+    try {
+      const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 20000);
+      const r = await fetch(API + '/translate', { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ texts: pairs.map(([k]) => f[k]) }) });
+      clearTimeout(tm); if (!r.ok) return 0;
+      const { texts } = await r.json();
+      pairs.forEach(([, e], i) => { if (texts[i]) f[e] = texts[i]; });
+      return pairs.length;
+    } catch { return 0; }
+  },
+  async tr(btn) {
+    btn.disabled = true; btn.textContent = T('번역하는 중…', 'Translating…');
+    const n = await F.fillEn(false);
+    F.rerender();
+    if (!n) setTimeout(() => { const m = document.getElementById('msg'); if (m) m.textContent = T('채울 영어 칸이 없거나 번역이 아직 연결되지 않았어요.', 'Nothing to translate, or translation is not set up yet.'); }, 50);
+  },
   async save(ev) {
     ev.preventDefault();
     const msg = document.getElementById('msg'); msg.className = 'msg'; msg.textContent = T('저장하는 중…', 'Saving…');
     const f = FORM;
     const files = String(f.files || '').split('\n').map((s) => s.trim()).filter(Boolean);
-    const body = { kind: f.kind, sub: f.kind === 'research' ? null : f.sub || null, work: f.kind === 'practice' && f.sub === 'performance' ? f.work || null : null, project: f.kind === 'research' ? f.project || null : null, type: f.kind === 'project' ? 'project' : f.type || null, title: f.title || '', title_en: f.title_en || null, body: f.body || '', body_en: f.body_en || null, date: f.date || today(), files: JSON.stringify(files), href: files[0] || null, thumb: null, rights: f.rights || null, score: ['score', 'task'].includes(f.type) ? f.score || null : null, score_en: ['score', 'task'].includes(f.type) ? f.score_en || null : null, follow: null, visibility: f.visibility || '나만 보기' };
+    await F.fillEn(true);
+    const body = { kind: f.kind, sub: f.kind === 'research' ? null : f.sub || null, work: f.kind === 'practice' && f.sub === 'performance' ? f.work || null : null, project: f.kind === 'research' ? f.project || null : null, type: f.kind === 'project' ? 'project' : f.type || null, title: f.title || '', title_en: f.title_en || null, body: f.body || '', body_en: f.body_en || null, date: f.date || today(), files: JSON.stringify(files), href: files[0] || null, thumb: null, rights: f.rights || null, score: ['score', 'task'].includes(f.type) ? f.score || null : null, score_en: ['score', 'task'].includes(f.type) ? f.score_en || null : null, follow: null, size: f.size && f.size !== 'm' ? f.size : null, visibility: f.visibility || '나만 보기' };
     if (body.kind === 'practice' && body.sub === 'performance' && !body.work) { msg.textContent = T('공연이면 작품을 골라 주세요.', 'Please choose the work.'); return; }
     try {
       let id = f._id;
@@ -631,6 +657,99 @@ window.bigWrite = function (b) {
 };
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { const b = document.querySelector('.bigf.big .bigbtn'); if (b) bigWrite(b); } });
 
+// ---------- 한 줄 메모 (홈 화면에 두고 쓰는 쪽) → Projects › Fragments ----------
+function notePage() {
+  if (!isAdmin()) return `<div class="note"><form onsubmit="login(event)"><input id="pw" class="in" type="password" autocomplete="current-password" placeholder="${T('비밀번호', 'Password')}"><button class="btn">${L('로그인', 'Log in')}</button></form><p id="msg" class="msg"></p></div>`;
+  const n = (ALL || []).filter((e) => e.kind === 'research' && !e.project && e.date === today()).length;
+  return `<div class="note"><form onsubmit="noteSave(event)"><textarea id="nt" class="in" rows="8" placeholder="${T('떠오른 생각', 'A thought')}"></textarea><button class="btn">${L('저장', 'Save')}</button></form>
+    <p class="nmeta"><span id="nmsg"></span><a href="#/projects?s=fragments">Fragments${n ? ' · ' + L(`오늘 ${n}`, `${n} today`) : ''} →</a></p></div>`;
+}
+window.noteSave = async (ev) => {
+  ev.preventDefault();
+  const t = document.getElementById('nt'); const text = t.value.trim(); if (!text) return;
+  const m = document.getElementById('nmsg'); m.textContent = T('저장하는 중…', 'Saving…');
+  try {
+    await api('/entries', { method: 'POST', body: JSON.stringify({ kind: 'research', type: 'memo', title: text.split('\n')[0].slice(0, 40), body: text, date: today(), files: '[]', project: null, visibility: '나만 보기' }) });
+    t.value = ''; refresh(); await all(); m.textContent = T('저장됨', 'Saved'); t.focus();
+    setTimeout(() => { if (m.textContent === T('저장됨', 'Saved')) m.textContent = ''; }, 2500);
+  } catch (err) { m.textContent = err.message; }
+};
+
+// ---------- 고르기 · 옮기기 ----------
+window.pick = (ev, id) => {
+  ev.preventDefault(); ev.stopPropagation();
+  id = decodeURIComponent(id);
+  SEL.has(id) ? SEL.delete(id) : SEL.add(id);
+  const c = document.querySelector(`.card[data-id="${CSS.escape(id)}"]`);
+  if (c) { c.classList.toggle('sel', SEL.has(id)); c.querySelector('.pick').classList.toggle('on', SEL.has(id)); }
+  selBar();
+};
+function selBar() {
+  let bar = document.getElementById('selbar');
+  if (!SEL.size) { if (bar) bar.remove(); document.body.classList.remove('picking'); return; }
+  document.body.classList.add('picking');
+  if (!bar) { bar = document.createElement('div'); bar.id = 'selbar'; document.body.appendChild(bar); }
+  bar.innerHTML = `<span>${L(`${SEL.size}개`, `${SEL.size} selected`)}</span><button type="button" class="btn" onclick="moveOpen()">→ ${L('옮기기', 'Move')}</button><button type="button" class="x" aria-label="${T('고르기 취소', 'Clear')}" onclick="selClear()">×</button>`;
+}
+window.selClear = () => { SEL.clear(); document.querySelectorAll('.card.sel').forEach((c) => { c.classList.remove('sel'); c.querySelector('.pick')?.classList.remove('on'); }); selBar(); };
+
+// 옮길 곳: 왼쪽 메뉴 → 오른쪽 세부
+function moveTargets(menu) {
+  const A = ALL || [];
+  if (menu === 'questions') return THREADS.map(([k, , en]) => [en, { kind: 'question', type: 'question', sub: k }]);
+  if (menu === 'projects') return [['Fragments', { kind: 'research', project: null }], ...A.filter((x) => x.kind === 'project').sort(sortDate).map((x) => [(x.title || x.title_en || '') + (x.sub === 'past' ? ' · Past' : ''), { kind: 'research', project: x.id }])];
+  if (menu === 'activities') return [...ACT_SUBS.filter(([k]) => k !== 'performance').map(([k, en]) => [en, { kind: 'practice', sub: k }]), ...(WORKS || []).map((w) => [`Performances › ${w.ko}`, { kind: 'practice', sub: 'performance', work: w.slug }])];
+  if (menu === 'glossary') return WHO.map(([k, en]) => [en, { kind: 'term', type: 'term', sub: k }]);
+  if (menu === 'references') return WHY.map(([k, en]) => [en, { kind: 'reference', sub: k }]);
+  return [];
+}
+let MV = { ids: [], menu: 'projects' };
+window.moveOpen = (ids) => {
+  MV.ids = ids ? ids.map(decodeURIComponent) : [...SEL];
+  let pop = document.getElementById('mvpop');
+  if (!pop) { pop = document.createElement('div'); pop.id = 'mvpop'; document.body.appendChild(pop); }
+  moveDraw();
+};
+function moveDraw() {
+  const pop = document.getElementById('mvpop'); if (!pop) return;
+  const left = MENU.map(([k, en]) => `<button type="button" class="${k === MV.menu ? 'on' : ''}" onclick="moveMenu('${k}')">${en}</button>`).join('');
+  const right = moveTargets(MV.menu).map(([label], i) => `<button type="button" onclick="moveTo(${i})">${esc(label)}</button>`).join('');
+  pop.innerHTML = `<div class="mvbox"><div class="mvh"><span>→ ${L(`${MV.ids.length}개 옮기기`, `Move ${MV.ids.length}`)}</span><button type="button" class="x" aria-label="${T('닫기', 'Close')}" onclick="moveClose()">×</button></div><div class="mvcols"><div class="mvl">${left}</div><div class="mvr">${right}</div></div></div>`;
+  pop.onclick = (ev) => { if (ev.target === pop) moveClose(); };
+}
+window.moveMenu = (k) => { MV.menu = k; moveDraw(); };
+window.moveClose = () => { document.getElementById('mvpop')?.remove(); };
+window.moveTo = async (i) => {
+  const [label, tgt] = moveTargets(MV.menu)[i];
+  const A = ALL || [];
+  const undo = [];
+  moveClose();
+  for (const id of MV.ids) {
+    const e = A.find((x) => x.id === id); if (!e) continue;
+    undo.push({ id, kind: e.kind, sub: e.sub || null, work: e.work || null, project: e.project || null, type: e.type || null });
+    const nb = { kind: tgt.kind, sub: tgt.sub || null, work: tgt.work || null, project: tgt.project || null, type: tgt.type || e.type || null };
+    if (!tgt.type) {
+      const list = tgt.kind === 'practice' ? (tgt.sub === 'performance' ? TYPES.performance : TYPES.practice) : TYPES[tgt.kind] || [];
+      if (!list.some(([k]) => k === nb.type)) nb.type = tgt.kind === 'reference' ? 'link' : (list[0] || [null])[0];
+    }
+    await api('/entries/' + enc(id), { method: 'PUT', body: JSON.stringify(nb) });
+  }
+  SEL.clear(); refresh();
+  const y = window.scrollY; await route(); window.scrollTo(0, y);
+  toast(`${L('옮겼어요', 'Moved')} → ${esc(label)}`, async () => {
+    for (const u of undo) { const { id, ...b } = u; await api('/entries/' + enc(id), { method: 'PUT', body: JSON.stringify(b) }); }
+    refresh(); const yy = window.scrollY; await route(); window.scrollTo(0, yy);
+  });
+};
+function toast(html, onUndo) {
+  document.getElementById('toast')?.remove();
+  const t = document.createElement('div'); t.id = 'toast';
+  t.innerHTML = `<span>${html}</span>${onUndo ? `<button type="button">${L('되돌리기', 'Undo')}</button>` : ''}`;
+  document.body.appendChild(t);
+  if (onUndo) t.querySelector('button').onclick = async () => { t.remove(); await onUndo(); };
+  setTimeout(() => t.remove(), 8000);
+}
+
 async function route() {
   const h = location.hash.replace(/^#\/?/, '');
   const [p, qs] = h.split('?');
@@ -646,18 +765,24 @@ async function route() {
     case '': html = await homePage(); break;
     case 'questions': html = await questionsPage(q); break;
     case 'projects': html = await projectsPage(q); break;
-    case 'pj': html = await projectPage(parts[1]); break;
+    case 'pj': html = await projectPage(parts[1], q); break;
     case 'activities': html = await activitiesPage(q); break;
     case 'p': html = await workPage(parts[1], q); break;
     case 'e': html = await entryPage(parts[1]); break;
     case 'glossary': html = await glossaryPage(q); break;
     case 'references': html = await referencesPage(q); break;
     case 'access': html = await accessPage(); break;
+    case 'note': html = notePage(); break;
     case 'write': html = await writePage(null, q); break;
     case 'edit': html = await writePage(parts[1], q); break;
     default: html = await homePage();
   }
+  document.body.classList.remove('L-ko', 'L-en'); document.body.classList.add('L-' + lang);
   app.innerHTML = html;
+  document.title = parts[0] === 'note' ? '메모' : 'Hwang Soo Hyun — un/archive';
+  selBar();
+  if (parts[0] === 'note') { const t = document.getElementById('nt'); if (t) t.focus(); }
 }
-window.addEventListener('hashchange', () => { if (!/^#\/(write|edit)/.test(location.hash)) FORM = null; route().then(() => window.scrollTo(0, 0)); });
+window.addEventListener('hashchange', () => { if (!/^#\/(write|edit)/.test(location.hash)) FORM = null; SEL.clear(); route().then(() => window.scrollTo(0, 0)); });
+if (/[?&]note\b/.test(location.search) && !location.hash) location.replace('#/note');
 fileToken().finally(() => route());
