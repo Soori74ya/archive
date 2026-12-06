@@ -1,276 +1,276 @@
 [
- {
-  "slug": "히히히스토리",
-  "ko": "히히히스토리",
-  "en": "hihihistory",
-  "year": "2026",
-  "start": "2026-10-15",
-  "type": "Live Performance",
-  "venue": "대학로예술극장 소극장",
-  "images": [
-   "/assets/work/히히히스토리/261016 히히히-109 .webp",
-   "/assets/work/히히히스토리/261016 히히히-111.webp",
-   "/assets/work/히히히스토리/261016 히히히-112.webp",
-   "/assets/work/히히히스토리/261016 히히히-114.webp",
-   "/assets/work/히히히스토리/261016 히히히-116.webp",
-   "/assets/work/히히히스토리/261016 히히히-117.webp"
-  ],
-  "home": "https://soohyunhwang.com/work/%ED%9E%88%ED%9E%88%ED%9E%88%EC%8A%A4%ED%86%A0%EB%A6%AC.html"
- },
- {
-  "slug": "세계-SE-GYE",
-  "ko": "세계",
-  "en": "SE GYE",
-  "year": "2026",
-  "start": "2026-03-12",
-  "type": "Live Performance",
-  "venue": "서서울미술관 전시실1",
-  "images": [
-   "/assets/work/세계-SE-GYE/가로1_최형락.webp",
-   "/assets/work/세계-SE-GYE/가로2_최형락.webp",
-   "/assets/work/세계-SE-GYE/가로3_최형락.webp",
-   "/assets/work/세계-SE-GYE/가로4_이동웅.webp",
-   "/assets/work/세계-SE-GYE/가로5_최형락.webp",
-   "/assets/work/세계-SE-GYE/가로6_최형락.webp"
-  ],
-  "home": "https://soohyunhwang.com/work/%EC%84%B8%EA%B3%84-SE-GYE.html"
- },
- {
-  "slug": "sync-de-sync",
-  "ko": "싱크 디 싱크",
-  "en": "Sync de Sync",
-  "year": "2025",
-  "start": "2025-08-14",
-  "type": "Live Performance",
-  "venue": "TINC",
-  "images": [
-   "/assets/work/sync-de-sync/가로1.webp",
-   "/assets/work/sync-de-sync/가로4.webp",
-   "/assets/work/sync-de-sync/2026싱크디싱크_박지선.webp",
-   "/assets/work/sync-de-sync/DSC04787.webp",
-   "/assets/work/sync-de-sync/가로5.webp",
-   "/assets/work/sync-de-sync/세로1.webp"
-  ],
-  "home": "https://soohyunhwang.com/work/sync-de-sync.html"
- },
- {
-  "slug": "zzz",
-  "ko": "Zzz",
-  "en": "Zzz",
-  "year": "2023",
-  "start": "2023-10-31",
-  "type": "Live Performance",
-  "venue": "대학로 극장 쿼드",
-  "images": [
-   "/assets/work/zzz/가로1_오석근.webp",
-   "/assets/work/zzz/가로10_오석근.webp",
-   "/assets/work/zzz/가로2_서울문화재단 제공.webp",
-   "/assets/work/zzz/가로3_서울문화재단 제공.webp",
-   "/assets/work/zzz/가로4_서울문화재단 제공.webp",
-   "/assets/work/zzz/가로5_오석근.webp"
-  ],
-  "home": "https://soohyunhwang.com/work/zzz.html"
- },
- {
-  "slug": "caveae",
-  "ko": "카베에",
-  "en": "caveae",
-  "year": "2023",
-  "start": "2023-04-07",
-  "type": "Live Performance",
-  "venue": "국립극장 해오름극장",
-  "images": [
-   "/assets/work/caveae/가로1.webp",
-   "/assets/work/caveae/가로2.webp",
-   "/assets/work/caveae/가로3.webp",
-   "/assets/work/caveae/가로4.webp",
-   "/assets/work/caveae/가로5.webp",
-   "/assets/work/caveae/가로6.webp"
-  ],
-  "home": "https://soohyunhwang.com/work/caveae.html"
- },
- {
-  "slug": "hmmmm",
-  "ko": "음 ⎯⎯",
-  "en": "Hmmmm",
-  "year": "2020",
-  "start": "2020-10-27",
-  "type": "Live Performance",
-  "venue": "덕수궁 정관헌",
-  "images": [
-   "/assets/work/hmmmm/가로1.webp",
-   "/assets/work/hmmmm/가로2.webp",
-   "/assets/work/hmmmm/가로3.webp",
-   "/assets/work/hmmmm/가로4.webp",
-   "/assets/work/hmmmm/가로5.webp",
-   "/assets/work/hmmmm/가로6.webp"
-  ],
-  "home": "https://soohyunhwang.com/work/hmmmm.html"
- },
- {
-  "slug": "sense-of-darkness360",
-  "ko": "검정감각360",
-  "en": "Sense of Darkness 360",
-  "year": "2020",
-  "start": "2020-07-10",
-  "type": "Live Performance",
-  "venue": "예술의 전당 자유소극장",
-  "images": [
-   "/assets/work/sense-of-darkness360/가로1.webp",
-   "/assets/work/sense-of-darkness360/가로2.webp",
-   "/assets/work/sense-of-darkness360/가로3.webp",
-   "/assets/work/sense-of-darkness360/가로4.webp",
-   "/assets/work/sense-of-darkness360/가로5.webp",
-   "/assets/work/sense-of-darkness360/가로6.webp"
-  ],
-  "home": "https://soohyunhwang.com/work/sense-of-darkness360.html"
- },
- {
-  "slug": "sense-of-darkness",
-  "ko": "검정감각",
-  "en": "Sense of Darkness",
-  "year": "2019",
-  "start": "2019-10-10",
-  "type": "Live Performance",
-  "venue": "대학로예술극장 소극장",
-  "images": [
-   "/assets/work/sense-of-darkness/가로1_Festival of Korean Dance_ ⓒKIN YUM.webp",
-   "/assets/work/sense-of-darkness/가로2_2019 SPAF _ ⓒ옥상훈.webp",
-   "/assets/work/sense-of-darkness/가로3_2019 SPAF _ ⓒ옥상훈.webp",
-   "/assets/work/sense-of-darkness/가로4_Festival of Korean Dance - Double Bill-0037.webp",
-   "/assets/work/sense-of-darkness/가로5_2019 SPAF _ ⓒ옥상훈.webp",
-   "/assets/work/sense-of-darkness/가로6_2019 SPAF _ ⓒ옥상훈.webp"
-  ],
-  "home": "https://soohyunhwang.com/work/sense-of-darkness.html"
- },
- {
-  "slug": "i-sense-what-they-feel",
-  "ko": "나는 그 사람이 느끼는 것을 생각한다",
-  "en": "I Sense What They Feel",
-  "year": "2019",
-  "start": "2019-02-12",
-  "type": "Live Performance",
-  "venue": "신촌극장",
-  "images": [
-   "/assets/work/i-sense-what-they-feel/가로1_MMCA 제공.webp",
-   "/assets/work/i-sense-what-they-feel/가로2_MMCA 제공.webp",
-   "/assets/work/i-sense-what-they-feel/가로3_MMCA 제공.webp",
-   "/assets/work/i-sense-what-they-feel/가로4_MMCA 제공.webp",
-   "/assets/work/i-sense-what-they-feel/가로5_변방연극제 제공, 한민주.webp",
-   "/assets/work/i-sense-what-they-feel/가로6_변방연극제 제공, 한민주.webp"
-  ],
-  "home": "https://soohyunhwang.com/work/i-sense-what-they-feel.html"
- },
- {
-  "slug": "a-crying-sense",
-  "ko": "우는 감각",
-  "en": "A Crying Sense",
-  "year": "2018",
-  "start": "2018-05-02",
-  "type": "Live Performance",
-  "venue": "원앤제이갤러리",
-  "images": [
-   "/assets/work/a-crying-sense/가로1.webp",
-   "/assets/work/a-crying-sense/가로2.webp",
-   "/assets/work/a-crying-sense/가로3.webp",
-   "/assets/work/a-crying-sense/가로4.webp",
-   "/assets/work/a-crying-sense/가로5.webp",
-   "/assets/work/a-crying-sense/세로1.webp"
-  ],
-  "home": "https://soohyunhwang.com/work/a-crying-sense.html"
- },
- {
-  "slug": "i-want-to-cry-but-i'm-not-sad",
-  "ko": "아이 원트 투 크라이, 벗 아임 낫 새드",
-  "en": "I Want to Cry but I'm Not Sad",
-  "year": "2016",
-  "start": "2016-09-24",
-  "type": "Live Performance",
-  "venue": "국립현대미술관",
-  "images": [
-   "/assets/work/i-want-to-cry-but-i'm-not-sad/가로1.webp",
-   "/assets/work/i-want-to-cry-but-i'm-not-sad/가로2.webp",
-   "/assets/work/i-want-to-cry-but-i'm-not-sad/가로3.webp",
-   "/assets/work/i-want-to-cry-but-i'm-not-sad/가로4.webp",
-   "/assets/work/i-want-to-cry-but-i'm-not-sad/가로5.webp",
-   "/assets/work/i-want-to-cry-but-i'm-not-sad/가로6.webp"
-  ],
-  "home": "https://soohyunhwang.com/work/i-want-to-cry-but-i%27m-not-sad.html"
- },
- {
-  "slug": "hidden-connection",
-  "ko": "숨겨진 연결",
-  "en": "Hidden Connection",
-  "year": "2015",
-  "start": "2015-10-07",
-  "type": "Live Performance",
-  "venue": "국립아시아문화전당 극장2",
-  "images": [
-   "/assets/work/hidden-connection/가로1.webp",
-   "/assets/work/hidden-connection/가로2.webp",
-   "/assets/work/hidden-connection/가로3.webp",
-   "/assets/work/hidden-connection/가로4.webp",
-   "/assets/work/hidden-connection/가로5.webp",
-   "/assets/work/hidden-connection/세로1.webp"
-  ],
-  "home": "https://soohyunhwang.com/work/hidden-connection.html"
- },
- {
-  "slug": "stored-reality",
-  "ko": "저장된 실제",
-  "en": "Stored Reality",
-  "year": "2014",
-  "start": "2014-12-18",
-  "type": "Live Performance",
-  "venue": "서울무용센터 (구 홍은예술창작센터)",
-  "images": [
-   "/assets/work/stored-reality/가로1.webp",
-   "/assets/work/stored-reality/가로2.webp",
-   "/assets/work/stored-reality/가로3.webp",
-   "/assets/work/stored-reality/가로4.webp",
-   "/assets/work/stored-reality/가로5.webp",
-   "/assets/work/stored-reality/가로6.webp"
-  ],
-  "home": "https://soohyunhwang.com/work/stored-reality.html"
- },
- {
-  "slug": "the-fictionlizing-body",
-  "ko": "소설화하는 몸",
-  "en": "The Fictionalizing Body",
-  "year": "2014",
-  "start": "2014-05-27",
-  "type": "Live Performance",
-  "venue": "대학로예술극장 대극장",
-  "images": [],
-  "home": "https://soohyunhwang.com/work/the-fictionlizing-body.html"
- },
- {
-  "slug": "face-to-face",
-  "ko": "Face to Face",
-  "en": "Face to Face",
-  "year": "2012",
-  "start": "2012-05-01",
-  "type": "Collaborative Work",
-  "venue": "아르코 소극장",
-  "images": [],
-  "home": "https://soohyunhwang.com/work/face-to-face.html"
- },
- {
-  "slug": "co-lab-seoul-berlin",
-  "ko": "Co-Lab : Seoul-Berlin",
-  "en": "Co-Lab : Seoul-Berlin",
-  "year": "2012",
-  "start": "2012-01-19",
-  "type": "Collaborative Work",
-  "venue": "아르코소극장",
-  "images": [
-   "/assets/work/co-lab-seoul-berlin/가로1_옥상훈.webp",
-   "/assets/work/co-lab-seoul-berlin/가로2_옥상훈.webp",
-   "/assets/work/co-lab-seoul-berlin/가로3_김정엽.webp",
-   "/assets/work/co-lab-seoul-berlin/가로4_옥상훈.webp",
-   "/assets/work/co-lab-seoul-berlin/가로5_옥상훈.webp",
-   "/assets/work/co-lab-seoul-berlin/세로1 옥상훈.webp"
-  ],
-  "home": "https://soohyunhwang.com/work/co-lab-seoul-berlin.html"
- }
+  {
+    "slug": "히히히스토리",
+    "ko": "히히히스토리",
+    "en": "hihihistory",
+    "year": "2026",
+    "start": "2026-10-15",
+    "type": "Live Performance",
+    "venue": "대학로예술극장 소극장",
+    "images": [
+      "/assets/work/히히히스토리/261016 히히히-109 .webp",
+      "/assets/work/히히히스토리/261016 히히히-111.webp",
+      "/assets/work/히히히스토리/261016 히히히-112.webp",
+      "/assets/work/히히히스토리/261016 히히히-114.webp",
+      "/assets/work/히히히스토리/261016 히히히-116.webp",
+      "/assets/work/히히히스토리/261016 히히히-117.webp"
+    ],
+    "home": "https://soohyunhwang.com/work/%ED%9E%88%ED%9E%88%ED%9E%88%EC%8A%A4%ED%86%A0%EB%A6%AC.html"
+  },
+  {
+    "slug": "세계-SE-GYE",
+    "ko": "세계",
+    "en": "SE GYE",
+    "year": "2026",
+    "start": "2026-03-12",
+    "type": "Live Performance",
+    "venue": "서서울미술관 전시실1",
+    "images": [
+      "/assets/work/세계-SE-GYE/가로1_최형락.webp",
+      "/assets/work/세계-SE-GYE/가로2_최형락.webp",
+      "/assets/work/세계-SE-GYE/가로3_최형락.webp",
+      "/assets/work/세계-SE-GYE/가로4_이동웅.webp",
+      "/assets/work/세계-SE-GYE/가로5_최형락.webp",
+      "/assets/work/세계-SE-GYE/가로6_최형락.webp"
+    ],
+    "home": "https://soohyunhwang.com/work/%EC%84%B8%EA%B3%84-SE-GYE.html"
+  },
+  {
+    "slug": "sync-de-sync",
+    "ko": "싱크 디 싱크",
+    "en": "Sync de Sync",
+    "year": "2025",
+    "start": "2025-08-14",
+    "type": "Live Performance",
+    "venue": "TINC",
+    "images": [
+      "/assets/work/sync-de-sync/가로1.webp",
+      "/assets/work/sync-de-sync/가로4.webp",
+      "/assets/work/sync-de-sync/2026싱크디싱크_박지선.webp",
+      "/assets/work/sync-de-sync/DSC04787.webp",
+      "/assets/work/sync-de-sync/가로5.webp",
+      "/assets/work/sync-de-sync/세로1.webp"
+    ],
+    "home": "https://soohyunhwang.com/work/sync-de-sync.html"
+  },
+  {
+    "slug": "zzz",
+    "ko": "Zzz",
+    "en": "Zzz",
+    "year": "2023",
+    "start": "2023-10-31",
+    "type": "Live Performance",
+    "venue": "대학로 극장 쿼드",
+    "images": [
+      "/assets/work/zzz/가로1_오석근.webp",
+      "/assets/work/zzz/가로10_오석근.webp",
+      "/assets/work/zzz/가로2_서울문화재단 제공.webp",
+      "/assets/work/zzz/가로3_서울문화재단 제공.webp",
+      "/assets/work/zzz/가로4_서울문화재단 제공.webp",
+      "/assets/work/zzz/가로5_오석근.webp"
+    ],
+    "home": "https://soohyunhwang.com/work/zzz.html"
+  },
+  {
+    "slug": "caveae",
+    "ko": "카베에",
+    "en": "caveae",
+    "year": "2023",
+    "start": "2023-04-07",
+    "type": "Live Performance",
+    "venue": "국립극장 해오름극장",
+    "images": [
+      "/assets/work/caveae/가로1.webp",
+      "/assets/work/caveae/가로2.webp",
+      "/assets/work/caveae/가로3.webp",
+      "/assets/work/caveae/가로4.webp",
+      "/assets/work/caveae/가로5.webp",
+      "/assets/work/caveae/가로6.webp"
+    ],
+    "home": "https://soohyunhwang.com/work/caveae.html"
+  },
+  {
+    "slug": "hmmmm",
+    "ko": "음 ⎯⎯",
+    "en": "Hmmmm",
+    "year": "2020",
+    "start": "2020-10-27",
+    "type": "Live Performance",
+    "venue": "덕수궁 정관헌",
+    "images": [
+      "/assets/work/hmmmm/가로1.webp",
+      "/assets/work/hmmmm/가로2.webp",
+      "/assets/work/hmmmm/가로3.webp",
+      "/assets/work/hmmmm/가로4.webp",
+      "/assets/work/hmmmm/가로5.webp",
+      "/assets/work/hmmmm/가로6.webp"
+    ],
+    "home": "https://soohyunhwang.com/work/hmmmm.html"
+  },
+  {
+    "slug": "sense-of-darkness360",
+    "ko": "검정감각360",
+    "en": "Sense of Darkness 360",
+    "year": "2020",
+    "start": "2020-07-10",
+    "type": "Live Performance",
+    "venue": "예술의 전당 자유소극장",
+    "images": [
+      "/assets/work/sense-of-darkness360/가로1.webp",
+      "/assets/work/sense-of-darkness360/가로2.webp",
+      "/assets/work/sense-of-darkness360/가로3.webp",
+      "/assets/work/sense-of-darkness360/가로4.webp",
+      "/assets/work/sense-of-darkness360/가로5.webp",
+      "/assets/work/sense-of-darkness360/가로6.webp"
+    ],
+    "home": "https://soohyunhwang.com/work/sense-of-darkness360.html"
+  },
+  {
+    "slug": "sense-of-darkness",
+    "ko": "검정감각",
+    "en": "Sense of Darkness",
+    "year": "2019",
+    "start": "2019-10-10",
+    "type": "Live Performance",
+    "venue": "대학로예술극장 소극장",
+    "images": [
+      "/assets/work/sense-of-darkness/가로1_Festival of Korean Dance_ ⓒKIN YUM.webp",
+      "/assets/work/sense-of-darkness/가로2_2019 SPAF _ ⓒ옥상훈.webp",
+      "/assets/work/sense-of-darkness/가로3_2019 SPAF _ ⓒ옥상훈.webp",
+      "/assets/work/sense-of-darkness/가로4_Festival of Korean Dance - Double Bill-0037.webp",
+      "/assets/work/sense-of-darkness/가로5_2019 SPAF _ ⓒ옥상훈.webp",
+      "/assets/work/sense-of-darkness/가로6_2019 SPAF _ ⓒ옥상훈.webp"
+    ],
+    "home": "https://soohyunhwang.com/work/sense-of-darkness.html"
+  },
+  {
+    "slug": "i-sense-what-they-feel",
+    "ko": "나는 그 사람이 느끼는 것을 생각한다",
+    "en": "I Sense What They Feel",
+    "year": "2019",
+    "start": "2019-02-12",
+    "type": "Live Performance",
+    "venue": "신촌극장",
+    "images": [
+      "/assets/work/i-sense-what-they-feel/가로1_MMCA 제공.webp",
+      "/assets/work/i-sense-what-they-feel/가로2_MMCA 제공.webp",
+      "/assets/work/i-sense-what-they-feel/가로3_MMCA 제공.webp",
+      "/assets/work/i-sense-what-they-feel/가로4_MMCA 제공.webp",
+      "/assets/work/i-sense-what-they-feel/가로5_변방연극제 제공, 한민주.webp",
+      "/assets/work/i-sense-what-they-feel/가로6_변방연극제 제공, 한민주.webp"
+    ],
+    "home": "https://soohyunhwang.com/work/i-sense-what-they-feel.html"
+  },
+  {
+    "slug": "a-crying-sense",
+    "ko": "우는 감각",
+    "en": "A Crying Sense",
+    "year": "2018",
+    "start": "2018-05-02",
+    "type": "Live Performance",
+    "venue": "원앤제이갤러리",
+    "images": [
+      "/assets/work/a-crying-sense/가로1.webp",
+      "/assets/work/a-crying-sense/가로2.webp",
+      "/assets/work/a-crying-sense/가로3.webp",
+      "/assets/work/a-crying-sense/가로4.webp",
+      "/assets/work/a-crying-sense/가로5.webp",
+      "/assets/work/a-crying-sense/세로1.webp"
+    ],
+    "home": "https://soohyunhwang.com/work/a-crying-sense.html"
+  },
+  {
+    "slug": "i-want-to-cry-but-i'm-not-sad",
+    "ko": "아이 원트 투 크라이, 벗 아임 낫 새드",
+    "en": "I Want to Cry but I'm Not Sad",
+    "year": "2016",
+    "start": "2016-09-24",
+    "type": "Live Performance",
+    "venue": "국립현대미술관",
+    "images": [
+      "/assets/work/i-want-to-cry-but-i'm-not-sad/가로1.webp",
+      "/assets/work/i-want-to-cry-but-i'm-not-sad/가로2.webp",
+      "/assets/work/i-want-to-cry-but-i'm-not-sad/가로3.webp",
+      "/assets/work/i-want-to-cry-but-i'm-not-sad/가로4.webp",
+      "/assets/work/i-want-to-cry-but-i'm-not-sad/가로5.webp",
+      "/assets/work/i-want-to-cry-but-i'm-not-sad/가로6.webp"
+    ],
+    "home": "https://soohyunhwang.com/work/i-want-to-cry-but-i%27m-not-sad.html"
+  },
+  {
+    "slug": "hidden-connection",
+    "ko": "숨겨진 연결",
+    "en": "Hidden Connection",
+    "year": "2015",
+    "start": "2015-10-07",
+    "type": "Live Performance",
+    "venue": "국립아시아문화전당 극장2",
+    "images": [
+      "/assets/work/hidden-connection/가로1.webp",
+      "/assets/work/hidden-connection/가로2.webp",
+      "/assets/work/hidden-connection/가로3.webp",
+      "/assets/work/hidden-connection/가로4.webp",
+      "/assets/work/hidden-connection/가로5.webp",
+      "/assets/work/hidden-connection/세로1.webp"
+    ],
+    "home": "https://soohyunhwang.com/work/hidden-connection.html"
+  },
+  {
+    "slug": "stored-reality",
+    "ko": "저장된 실제",
+    "en": "Stored Reality",
+    "year": "2014",
+    "start": "2014-12-18",
+    "type": "Live Performance",
+    "venue": "서울무용센터 (구 홍은예술창작센터)",
+    "images": [
+      "/assets/work/stored-reality/가로1.webp",
+      "/assets/work/stored-reality/가로2.webp",
+      "/assets/work/stored-reality/가로3.webp",
+      "/assets/work/stored-reality/가로4.webp",
+      "/assets/work/stored-reality/가로5.webp",
+      "/assets/work/stored-reality/가로6.webp"
+    ],
+    "home": "https://soohyunhwang.com/work/stored-reality.html"
+  },
+  {
+    "slug": "the-fictionlizing-body",
+    "ko": "소설화하는 몸",
+    "en": "The Fictionalizing Body",
+    "year": "2014",
+    "start": "2014-05-27",
+    "type": "Live Performance",
+    "venue": "대학로예술극장 대극장",
+    "images": [],
+    "home": "https://soohyunhwang.com/work/the-fictionlizing-body.html"
+  },
+  {
+    "slug": "face-to-face",
+    "ko": "Face to Face",
+    "en": "Face to Face",
+    "year": "2012",
+    "start": "2012-05-01",
+    "type": "Collaborative Work",
+    "venue": "아르코 소극장",
+    "images": [],
+    "home": "https://soohyunhwang.com/work/face-to-face.html"
+  },
+  {
+    "slug": "co-lab-seoul-berlin",
+    "ko": "Co-Lab : Seoul-Berlin",
+    "en": "Co-Lab : Seoul-Berlin",
+    "year": "2012",
+    "start": "2012-01-19",
+    "type": "Collaborative Work",
+    "venue": "아르코소극장",
+    "images": [
+      "/assets/work/co-lab-seoul-berlin/가로1_옥상훈.webp",
+      "/assets/work/co-lab-seoul-berlin/가로2_옥상훈.webp",
+      "/assets/work/co-lab-seoul-berlin/가로3_김정엽.webp",
+      "/assets/work/co-lab-seoul-berlin/가로4_옥상훈.webp",
+      "/assets/work/co-lab-seoul-berlin/가로5_옥상훈.webp",
+      "/assets/work/co-lab-seoul-berlin/세로1 옥상훈.webp"
+    ],
+    "home": "https://soohyunhwang.com/work/co-lab-seoul-berlin.html"
+  }
 ]
