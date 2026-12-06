@@ -136,8 +136,8 @@ function aside(current, opts = {}) {
   const lk = (href, label) => `<a href="${href}">${esc(label)}</a>`;
   const sub = {
     questions: '',
-    projects: PSUBS.map(([k, en]) => lk(`#/projects?s=${k}`, en)).join(''),
-    activities: ACTS.map(([k, en]) => lk(`#/activities?s=${k}`, en)).join(''),
+    projects: '',
+    activities: '',
     glossary: '',
     references: '',
   };
@@ -198,7 +198,7 @@ window.setView = (v) => { VIEW = v; try { localStorage.setItem('archive-view', v
 const vtog = () => `<span class="vtog"><button type="button" class="${VIEW === 'card' ? 'on' : ''}" onclick="setView('card')" aria-label="${T('카드로 보기', 'Cards')}"><svg viewBox="0 0 14 14" width="14" height="14"><rect x="1" y="1" width="5" height="5"/><rect x="8" y="1" width="5" height="5"/><rect x="1" y="8" width="5" height="5"/><rect x="8" y="8" width="5" height="5"/></svg></button><button type="button" class="${VIEW === 'list' ? 'on' : ''}" onclick="setView('list')" aria-label="${T('줄로 보기', 'List')}"><svg viewBox="0 0 14 14" width="14" height="14"><rect x="1" y="2" width="12" height="1.4"/><rect x="1" y="6.3" width="12" height="1.4"/><rect x="1" y="10.6" width="12" height="1.4"/></svg></button></span>`;
 const erow = (e) => { const ws = worksOf(e.id); const pj = e.project && projOf(e.project); const sub = [pj ? titleOf(pj) : '', ...ws.map((w) => esc(w.name)), e.author && e.author !== ME ? esc(e.author) : ''].filter(Boolean).join(' · ');
   return `<a class="arow" href="#/e/${enc(e.id)}"><span class="ad">${esc(e.date || '')}</span><span class="at"><span class="att">${titleOf(e)}</span>${sub ? `<span class="av">${sub}</span>` : ''}</span><span class="ak">${esc(typeEn(e.type))}</span><span class="ar">${isAdmin() && e.visibility !== '공개' ? `<span class="vis">${L(esc(e.visibility), esc(VIS_EN[e.visibility] || ''))}</span>` : ''}</span></a>`; };
-const grid = (list) => (list.length ? (VIEW === 'list' ? `<div class="alist">${list.map(erow).join('')}</div>` : `<div class="grid">${list.map(card).join('')}</div>`) : `<p class="empty">${L('아직 기록이 없어요.', 'No records yet.')}</p>`);
+const grid = (list) => (list.length ? (VIEW === 'list' ? `<div class="alist">${list.map(erow).join('')}</div>` : `<div class="grid">${list.map(card).join('')}</div>`) : `<p class="empty">${L('아직 없어요.', 'Nothing yet.')}</p>`);
 const tabBtn = (href, on, label) => `<a class="tb${on ? ' on' : ''}" href="${href}">${label}</a>`;
 const sortDate = (a, b) => String(b.date || '').localeCompare(String(a.date || '')) || String(b.created || '').localeCompare(String(a.created || ''));
 
@@ -234,7 +234,7 @@ function tabs2(base, cur, items, plusHref) {
   return `<div class="tabs"><nav class="tabrow">${row1}</nav><nav class="tabrow last">${row2}</nav></div>`;
 }
 const threadName = (k) => (THREADS.find((t) => t[0] === k) || [, '', ''])[2];
-const qrows = (list) => (list.length ? `<div class="qrows">${list.map((q) => `<a href="#/e/${enc(q.id)}"><span class="qt">${q.locked ? esc(q.title || '') : titleOf(q)}</span><span class="qm"><span>${esc(threadName(q.sub) || 'Question')}</span><span>${esc(q.date || '')}</span></span></a>`).join('')}</div>` : `<p class="empty">${L('아직 질문이 없어요.', 'No questions yet.')}</p>`);
+const qrows = (list) => (list.length ? `<div class="qrows">${list.map((q) => `<a href="#/e/${enc(q.id)}"><span class="qt">${q.locked ? esc(q.title || '') : titleOf(q)}</span><span class="qm"><span>${esc(threadName(q.sub) || 'Question')}</span><span>${esc(q.date || '')}</span></span></a>`).join('')}</div>` : `<p class="empty">${L('아직 없어요.', 'Nothing yet.')}</p>`);
 
 // 같은 날 함께 떠오른 질문은 한 묶음 (먼저 넣은 질문이 머리)
 const qBundles = (items) => { const m = new Map(); for (const e of items) { const k = e.date || ''; if (!m.has(k)) m.set(k, []); m.get(k).push(e); } return [...m.entries()].map(([d, es]) => [d, es.sort((x, y) => String(x.created || '').localeCompare(String(y.created || '')))]).sort((x, y) => y[0].localeCompare(x[0])); };
@@ -244,9 +244,9 @@ const qBundle = ([d, es], withWorks) => { const ws = []; const seen = new Set();
 // 작업 페이지 안의 질문 — 한 번 쓰면 Questions와 작업 페이지 두 곳에 보임
 function workQs(key) {
   const qs = (ALL || []).filter((e) => e.kind === 'question' && worksOf(e.id).some((w) => w.key === key));
-  if (!qs.length) return isAdmin() ? `<section class="wqs"><div class="wqh"><span class="lab">Questions</span><a class="wqmore" href="#/qpaste?w=${enc(key)}">+ ${L('질문 붙여넣기', 'Paste questions')}</a></div></section>` : '';
+  if (!qs.length) return isAdmin() ? `<section class="wqs"><div class="wqh"><span class="lab">Questions</span><span><a class="wqmore" href="#/write?kind=question&w=${enc(key)}">+ ${L('질문 쓰기', 'Write')}</a> <a class="wqmore" href="#/qpaste?w=${enc(key)}">+ ${L('붙여넣기', 'Paste')}</a></span></div></section>` : '';
   const bs = qBundles(qs); const show = bs.slice(0, 3);
-  return `<section class="wqs"><div class="wqh"><span class="lab">Questions <span class="n">${qs.length}</span></span>${isAdmin() ? `<a class="wqmore" href="#/qpaste?w=${enc(key)}">+ ${L('질문 붙여넣기', 'Paste questions')}</a>` : ''}</div><div class="qsec">${show.map((b) => qBundle(b, false)).join('')}</div>${bs.length > show.length ? `<a class="wqall" href="#/questions?f=works&at=${encodeURIComponent(secId(key))}">${L(`질문 ${qs.length}개 모두 보기`, `All ${qs.length} questions`)} →</a>` : ''}</section>`;
+  return `<section class="wqs"><div class="wqh"><span class="lab">Questions <span class="n">${qs.length}</span></span>${isAdmin() ? `<span><a class="wqmore" href="#/write?kind=question&w=${enc(key)}">+ ${L('질문 쓰기', 'Write')}</a> <a class="wqmore" href="#/qpaste?w=${enc(key)}">+ ${L('붙여넣기', 'Paste')}</a></span>` : ''}</div><div class="qsec">${show.map((b) => qBundle(b, false)).join('')}</div>${bs.length > show.length ? `<a class="wqall" href="#/questions?f=works&at=${encodeURIComponent(secId(key))}">${L(`질문 ${qs.length}개 모두 보기`, `All ${qs.length} questions`)} →</a>` : ''}</section>`;
 }
 
 async function questionsPage(q) {
@@ -260,12 +260,12 @@ async function questionsPage(q) {
     for (const e of list) { const ks = worksOf(e.id).map((x) => x.key); if (!ks.length) none.push(e); for (const k of ks) { if (!byWork.has(k)) byWork.set(k, []); byWork.get(k).push(e); } }
     const sec = (id, title, href, kind, items) => `<section class="wsec2 qsec" id="${id}"><h3 class="wbig">${href ? `<a href="${href}">${title}</a>` : title}<span class="wc">${kind ? esc(kind) + ' · ' : ''}${items.length}</span></h3><div>${qBundles(items).map((b) => qBundle(b, false)).join('')}</div></section>`;
     body = workOrder(byWork.keys()).map((k) => sec(secId(k), esc(workLabel(k)), workHref(k), workKind(k), byWork.get(k))).join('');
-  } else if (f === 'none') { list = list.filter((e) => !worksOf(e.id).length); body = `<p class="nonehint">${L('아직 어느 작업에도 닿지 않고 떠 있는 질문', 'Questions not yet tied to any work')}</p>` + qBundles(list).map((b) => qBundle(b, false)).join(''); }
+  } else if (f === 'none') { list = list.filter((e) => !worksOf(e.id).length); body = `<p class="nonehint">${L('아직 어디에도 닿지 않은 질문', 'Questions not yet tied to anything')}</p>` + qBundles(list).map((b) => qBundle(b, false)).join(''); }
   else body = qBundles(list).map((b) => qBundle(b, true)).join('');
   if (q.get('at')) afterWorksScroll(q);
   return page('questions', `${topbar('QUESTIONS', 'questions', T('찾기 — 질문', 'Search'), '#/write?kind=question')}
     <div class="gbar">${pills('#/questions', f, [['', 'Latest'], ['works', 'Works'], ['none', 'Floating']])}</div>
-    ${list.length ? `<div class="qlist">${body}</div>` : `<p class="empty">${sqv ? L('찾는 질문이 없어요.', 'Nothing found.') : (f === 'none' ? L('떠 있는 것이 없어요. 모두 작업에 닿아 있어요.', 'Nothing floating.') : L('아직 질문이 없어요.', 'No questions yet.'))}</p>`}`);
+    ${list.length ? `<div class="qlist">${body}</div>` : `<p class="empty">${sqv ? L('찾는 것이 없어요.', 'Nothing found.') : (f === 'none' ? L('떠 있는 것이 없어요.', 'Nothing floating.') : L('아직 없어요.', 'Nothing yet.'))}</p>`}`);
 }
 
 // ---------- Projects ----------
@@ -287,11 +287,11 @@ async function projectsPage(q) {
   const A = await all();
   let body;
   if (!s) body = grid(A.filter((e) => e.kind === 'research').sort(sortDate));
-  else if (s === 'fragments') body = quickNote('') + grid(A.filter((e) => e.kind === 'research' && !e.project).sort(sortDate));
+  else if (s === 'fragments') body = `<p class="nonehint">${L('아직 어디에도 닿지 않은 재료', 'Materials not yet tied to anything')}</p>` + quickNote('') + grid(A.filter((e) => e.kind === 'research' && !e.project).sort(sortDate));
   else {
     const ps = A.filter((e) => e.kind === 'project' && e.sub === s).sort(sortDate);
     const plus = s === 'ongoing' ? plusCard('#/write?kind=project&sub=ongoing', '프로젝트 시작', 'New project') : plusCard('#/write?kind=project&sub=past', '지난 작업 더하기', 'Add past work');
-    body = ps.length || isAdmin() ? `<div class="grid">${ps.map(pcard).join('')}${plus}</div>` : `<p class="empty">${L('아직 프로젝트가 없어요.', 'No projects yet.')}</p>`;
+    body = ps.length || isAdmin() ? `<div class="grid">${ps.map(pcard).join('')}${plus}</div>` : `<p class="empty">${L('아직 없어요.', 'Nothing yet.')}</p>`;
   }
   const plusHref = s === 'ongoing' || s === 'past' ? `#/write?kind=project&sub=${s}` : '#/write?kind=research';
   return page('projects', `<div class="gtop"><span class="gt">ARTISTIC RESEARCH</span><span class="gtr">${plusOnly(plusHref)}</span></div><div class="gbar">${pillRow('#/projects', 's', s, [['', 'Latest'], ...PSUBS])}${s === 'ongoing' || s === 'past' ? '' : vtog()}</div>` + body);
@@ -321,7 +321,7 @@ async function projectPage(id, q) {
   const tasks = mine.filter((e) => e.type === 'task');
   const imgs = (p.fileList || []).map((u) => thumbOf(u)).filter(Boolean);
   const body = lang === 'en' && p.body_en ? p.body_en : p.body || '';
-  const sketch = `<div class="sketch">${imgs.length ? `<div class="sk-imgs">${imgs.map((u) => `<img src="${esc(u)}" alt="">`).join('')}</div>` : ''}${body ? `<div class="sk-text">${esc(body)}</div>` : ''}${!imgs.length && !body ? `<p class="empty">${L('아직 스케치가 없어요.', 'No sketch yet.')}</p>` : ''}</div>`;
+  const sketch = `<div class="sketch">${imgs.length ? `<div class="sk-imgs">${imgs.map((u) => `<img src="${esc(u)}" alt="">`).join('')}</div>` : ''}${body ? `<div class="sk-text">${esc(body)}</div>` : ''}${!imgs.length && !body ? `<p class="empty">${L('아직 없어요.', 'Nothing yet.')}</p>` : ''}</div>`;
   const mtypes = visOnly(TYPES.research).filter(([k]) => k !== 'task');
   const chipsRow = `<div class="mchips gpills"><button type="button" class="gp on" onclick="mfilter(this,'')">Latest</button>${mtypes.map(([k, , en]) => `<button type="button" class="gp" onclick="mfilter(this,'${k}')">${esc(en)}</button>`).join('')}<button type="button" class="gp" onclick="mfilter(this,'linked')">Connection${linked.length ? ' ' + linked.length : ''}</button></div>`;
   const mgrid = `<div class="grid" id="mgrid">${mats.map((e) => card(e).replace('<a class="card"', `<a class="card" data-type="${esc(e.type)}"`)).join('')}${linked.map((e) => card(e).replace('<a class="card"', '<a class="card linked" data-type="linked"')).join('')}${plusCard(`#/write?kind=research&project=${enc(id)}`, '재료 더하기', 'Add material')}</div>`;
@@ -455,7 +455,7 @@ async function linksList(id) {
   let ls = [];
   try { ls = (await api('/entries/' + enc(id) + '/links')).map((x) => (x.url || x.workLink ? x : norm(x))); } catch {}
   await works();
-  if (!ls.length) return `<p class="empty">${L('아직 연결이 없어요.', 'No connections yet.')}</p>`;
+  if (!ls.length) return `<p class="empty">${L('아직 없어요.', 'Nothing yet.')}</p>`;
   return `<div class="rows">${ls.map((x) => {
     if (x.url) return `<a href="${esc(x.url)}" target="_blank" rel="noopener"><span class="lab">Link</span><span>${esc(x.label || x.url)}</span><span class="m">↗</span></a>`;
     if (x.workLink) return `<a href="#/p/${enc(x.workLink)}"><span class="lab">Work</span><span>${workName(x.workLink)}</span><span class="m"></span></a>`;
@@ -647,12 +647,12 @@ async function glossaryPage(q) {
     if (f === 'none') G = G.filter((g) => !g.ws.length);
     if (f === 'abc') G.sort((a, b) => a.word.localeCompare(b.word, 'ko')); else G.sort((a, b) => b.latest.localeCompare(a.latest));
     let last = '';
-    body = (f === 'none' ? `<p class="nonehint">${L('아직 어느 작업에도 닿지 않고 떠 있는 말', 'Words not yet tied to any work')}</p>` : '') + G.map((g) => { let ini = ''; if (f === 'abc') { const i = initial(g.word); if (i !== last) ini = i; last = i; } return glossRow(g, g.vs, ini); }).join('');
+    body = (f === 'none' ? `<p class="nonehint">${L('아직 어디에도 닿지 않은 말', 'Words not yet tied to anything')}</p>` : '') + G.map((g) => { let ini = ''; if (f === 'abc') { const i = initial(g.word); if (i !== last) ini = i; last = i; } return glossRow(g, g.vs, ini); }).join('');
   }
   if (q.get('at')) afterWorksScroll(q);
   return page('glossary', `${topbar('CHOREOGRAPHIC VOCABULARY', 'glossary', T('찾기 — 말, 저자, 글', 'Search'), '#/write?kind=term')}
     <div class="gbar">${pills('#/glossary', f, [['', 'Latest'], ['abc', L('ㄱ–ㅎ', 'A–Z')], ['works', 'Works'], ['none', 'Floating']])}</div>
-    ${G.length ? `<div class="glist">${body}</div>` : `<p class="empty">${sqv ? L('찾는 말이 없어요.', 'Nothing found.') : (f === 'none' ? L('떠 있는 것이 없어요. 모두 작업에 닿아 있어요.', 'Nothing floating.') : L('아직 말이 없어요.', 'No words yet.'))}</p>`}`);
+    ${G.length ? `<div class="glist">${body}</div>` : `<p class="empty">${sqv ? L('찾는 것이 없어요.', 'Nothing found.') : (f === 'none' ? L('떠 있는 것이 없어요.', 'Nothing floating.') : L('아직 없어요.', 'Nothing yet.'))}</p>`}`);
 }
 
 // ---------- References ----------
@@ -662,7 +662,7 @@ function refCard(e) {
   const pk = isAdmin() && !e.locked ? `<span class="pick${SEL.has(e.id) ? ' on' : ''}" role="checkbox" aria-label="${T('고르기', 'Select')}" onclick="pick(event,'${enc(e.id)}')"></span>` : '';
   const ws = worksOf(e.id);
   const vis = isAdmin() && e.visibility !== '공개' ? `<span class="vis">${L(esc(e.visibility), esc(VIS_EN[e.visibility] || ''))}</span>` : '';
-  return `<a class="card${SEL.has(e.id) ? ' sel' : ''}" data-id="${esc(e.id)}" href="#/e/${enc(e.id)}">${pk}${top}<div class="cb"><span class="t">${titleOf(e)}</span>${e.author ? `<span class="au">${esc(e.author)}</span>` : ''}${ws.length ? `<span class="wstack left">${ws.map((w) => `<span class="wpill" onclick="event.preventDefault();event.stopPropagation();location.hash='#/references?w=${enc(w.key)}'">${esc(w.name)}</span>`).join('')}</span>` : '<span class="wnone">—</span>'}${vis ? `<span class="d">${vis}</span>` : ''}</div></a>`;
+  return `<a class="card${SEL.has(e.id) ? ' sel' : ''}" data-id="${esc(e.id)}" href="#/e/${enc(e.id)}">${pk}${top}<div class="cb"><span class="t">${titleOf(e)}</span>${e.author ? `<span class="au">${esc(e.author)}</span>` : ''}${ws.length ? `<span class="wstack left">${ws.map((w) => `<span class="wpill" onclick="event.preventDefault();event.stopPropagation();location.hash='#/references?f=works&v=${enc(w.key)}'">${esc(w.name)}</span>`).join('')}</span>` : '<span class="wnone">—</span>'}${vis ? `<span class="d">${vis}</span>` : ''}</div></a>`;
 }
 // 6주제: 처음엔 그냥 넣고, 나중에 고르기(여러 개 가능). 저장은 keywords 칸에 'self,body'처럼
 let THEMES = [['self', '나', 'Self'], ['body', '몸', 'Body'], ['dance', '춤', 'Dance'], ['choreo', '안무', 'Choreography'], ['pa', '공연예술', 'Performing arts'], ['time', '동시대', 'Our Time']];
@@ -674,38 +674,49 @@ const tagsOf = (e) => kwOf(e).filter((k) => [...THEMES, ...DESIGN].some(([t]) =>
 const rview = (list) => (VIEW === 'list' ? `<div class="alist">${list.map(erow).join('')}</div>` : `<div class="grid">${list.map(refCard).join('')}</div>`);
 async function referencesPage(q) {
   await allLinks(); await works();
-  // 조건 여러 개를 겹쳐서: Works(w) + Themes(t) + Design(d). 고른 조건은 위에 이름표로 남고 ×로 하나씩 뺌
-  const st = { w: q.get('w') || '', t: q.get('t') || '', d: q.get('d') || '' };
-  const g = q.get('f') || (st.w === 'none' ? 'none' : st.d ? 'design' : st.t ? 'themes' : st.w ? 'works' : '');
-  const href = (over) => { const o = { f: g, ...st, ...over }; const ps = Object.entries(o).filter(([, v]) => v).map(([k, v]) => `${k}=${encodeURIComponent(v)}`); return '#/references' + (ps.length ? '?' + ps.join('&') : ''); };
+  // 한 번에 하나만: 첫 줄(묶음) → 둘째 줄(이름 하나). 묶음은 그 묶음에 놓인 자료만 보여 줌
+  let g = q.get('f') || ''; let v = q.get('v') || '';
+  if (!g) { if (q.get('w') === 'none') g = 'none'; else if (q.get('w')) { g = 'works'; v = q.get('w'); } else if (q.get('t')) { g = 'themes'; v = q.get('t'); } else if (q.get('d')) { g = 'design'; v = q.get('d'); } }
   let list = (await all()).filter((e) => e.kind === 'reference').sort(sortDate);
   const sqv = SQ.references.trim(); if (sqv) list = list.filter((e) => hit(e, sqv));
-  const fw = (e) => !st.w || st.w === 'none' || worksOf(e.id).some((x) => x.key === st.w);
-  const ft = (e) => !st.t || themesOf(e).includes(st.t);
-  const fd = (e) => !st.d || designOf(e).includes(st.d);
-  const active = st.w && st.w !== 'none' || st.t || st.d;
-  const bar = `<span class="gpills">${[['', 'Latest'], ['works', 'Works'], ['themes', 'Themes'], ['design', 'Design'], ['none', 'Floating']].map(([k, en]) => `<a class="gp${g === k ? ' on' : ''}" href="${k === '' ? '#/references' : k === 'none' ? '#/references?f=none' : href({ f: k, w: st.w === 'none' ? '' : st.w })}">${en}</a>`).join('')}</span>`;
-  let sub = ''; let hint = ''; let shown;
-  const subRow = (pk, opts) => `<div class="gsub">${opts.map(([k, label, n]) => `<a class="gs${st[pk] === k ? ' on' : ''}" href="${href({ [pk]: st[pk] === k ? '' : k })}">${label}<span class="n">${n}</span></a>`).join('')}</div>`;
+  const hw = (e) => worksOf(e.id).length > 0;
+  const bar = `<span class="gpills">${[['', 'Latest'], ['works', 'Works'], ['themes', 'Themes'], ['design', 'Design'], ['none', 'Floating']].map(([k, en]) => `<a class="gp${g === k ? ' on' : ''}" href="#/references${k ? '?f=' + k : ''}">${en}</a>`).join('')}</span>`;
+  const subRow = (opts) => `<div class="gsub">${opts.map(([k, label, n]) => `<a class="gs${v === k ? ' on' : ''}" href="#/references?f=${g}${v === k ? '' : '&v=' + encodeURIComponent(k)}">${label}<span class="n">${n}</span></a>`).join('')}</div>`;
+  let sub = ''; let hint = ''; let shown = list;
   if (g === 'none') {
-    shown = list.filter((e) => !worksOf(e.id).length);
-    hint = `<p class="nonehint">${L('아직 어느 작업에도 닿지 않고 떠 있는 자료', 'References not yet tied to any work')}</p>`;
-  } else {
-    // 둘째 줄 숫자는 다른 조건이 걸린 상태에서 세어 줌
-    if (g === 'works') { const base = list.filter((e) => ft(e) && fd(e)); const cnt = new Map(); for (const e of base) for (const x of worksOf(e.id)) cnt.set(x.key, (cnt.get(x.key) || 0) + 1); sub = subRow('w', workOrder(cnt.keys()).map((k) => [k, esc(workLabel(k)), cnt.get(k)])); }
-    if (g === 'themes') { const base = list.filter((e) => fw(e) && fd(e)); sub = subRow('t', visOnly(THEMES).map(([k, ko, en]) => [k, L(ko, en), base.filter((e) => themesOf(e).includes(k)).length])); }
-    if (g === 'design') { const base = list.filter((e) => fw(e) && ft(e)); sub = subRow('d', visOnly(DESIGN).map(([k, ko, en]) => [k, L(ko, en), base.filter((e) => designOf(e).includes(k)).length])); }
-    shown = list.filter((e) => fw(e) && ft(e) && fd(e));
+    shown = list.filter((e) => !hw(e) && !tagsOf(e).length);
+    hint = `<p class="nonehint">${L('아직 어디에도 닿지 않은 자료', 'References not yet tied to anything')}</p>`;
+  } else if (g === 'works') {
+    const cnt = new Map(); for (const e of list) for (const x of worksOf(e.id)) cnt.set(x.key, (cnt.get(x.key) || 0) + 1);
+    sub = subRow(workOrder(cnt.keys()).map((k) => [k, esc(workLabel(k)), cnt.get(k)]));
+    shown = list.filter((e) => (v ? worksOf(e.id).some((x) => x.key === v) : hw(e)));
+  } else if (g === 'themes' || g === 'design') {
+    const arr = g === 'themes' ? THEMES : DESIGN; const of = g === 'themes' ? themesOf : designOf;
+    sub = subRow(visOnly(arr).map(([k, ko, en]) => [k, L(esc(ko), esc(en)), list.filter((e) => of(e).includes(k)).length]));
+    shown = list.filter((e) => (v ? of(e).includes(v) : of(e).length));
   }
-  const lab = (arr, k) => { const x = arr.find(([a]) => a === k); return x ? L(x[1], x[2]) : ''; };
-  const chips = active && g !== 'none' ? `<div class="fchips">${[st.w && st.w !== 'none' ? ['w', esc(workLabel(st.w))] : null, st.t ? ['t', lab(THEMES, st.t)] : null, st.d ? ['d', lab(DESIGN, st.d)] : null].filter(Boolean).map(([k, label]) => `<a class="fchip" href="${href({ [k]: '' })}">${label}<span class="x">×</span></a>`).join('')}<span class="fcount">${shown.length}</span>${[st.w, st.t, st.d].filter((v) => v && v !== 'none').length > 1 ? `<a class="fclear" href="${'#/references?f=' + (g || '')}">${L('모두 지우기', 'Clear')}</a>` : ''}</div>` : '';
-  const empty = `<p class="empty">${sqv ? L('찾는 자료가 없어요.', 'Nothing found.') : g === 'none' ? L('떠 있는 것이 없어요. 모두 작업에 닿아 있어요.', 'Nothing floating.') : active ? L('두 조건에 모두 맞는 자료가 없어요.', 'Nothing matches all filters.') : L('아직 없어요.', 'Nothing yet.')}</p>`;
+  const empty = `<p class="empty">${sqv ? L('찾는 것이 없어요.', 'Nothing found.') : g === 'none' ? L('떠 있는 것이 없어요.', 'Nothing floating.') : L('아직 없어요.', 'Nothing yet.')}</p>`;
   return page('references', `${topbar('REFERENCES', 'references', T('찾기 — 제목, 저자, 메모', 'Search'), '#/write?kind=reference')}
-    <div class="gbar">${bar}${vtog()}</div>${sub}${chips}${hint}
+    <div class="gbar">${bar}${vtog()}</div>${sub}${shown.length ? hint : ''}
     ${shown.length ? rview(shown) : empty}`);
 }
 
 
+
+// 열람 신청: 메일(내용 미리 채움) · 인스타 DM(기록 주소 복사). 메일 주소는 화면에 드러내지 않음
+const reqBtns = (e) => `<span class="reqbtns"><button type="button" class="btn ghost" onclick="reqMail(${e ? `'${enc(e.id)}'` : ''})">${L('메일로 신청', 'Request by email')}</button><button type="button" class="btn ghost" onclick="reqDm(${e ? `'${enc(e.id)}'` : ''})">${L('인스타 DM', 'Instagram DM')}</button></span>`;
+const reqUrl = (id) => location.origin + location.pathname + (id ? '#/e/' + id : '');
+window.reqMail = (id) => {
+  const to = ['hwang.soohyun', 'gmail.com'].join('@');
+  const e = id && (ALL || []).find((x) => enc(x.id) === id);
+  const subj = T('[열람 신청] ', '[Access request] ') + (e ? (e.title || '') : 'un/archive');
+  const body = T(`기록: ${reqUrl(id)}\n이름:\n소속:\n목적:\n기간: 1개월 / 3개월 / 6개월\n`, `Record: ${reqUrl(id)}\nName:\nAffiliation:\nPurpose:\nPeriod: 1 / 3 / 6 months\n`);
+  location.href = `mailto:${to}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}`;
+};
+window.reqDm = async (id) => {
+  try { await navigator.clipboard.writeText(reqUrl(id)); toast(L('기록 주소를 복사했어요. DM에 붙여 넣어 주세요.', 'Link copied. Paste it in the DM.')); } catch {}
+  window.open('https://ig.me/m/shh_works', '_blank', 'noopener');
+};
 async function accessPage() {
   if (isAdmin()) {
     return page('access', `<div class="access">
@@ -715,7 +726,8 @@ async function accessPage() {
   }
   return page('access', `<div class="access">
     <p>${L('공개된 기록은 누구나 볼 수 있어요. ‘열람 신청’ 표시가 있는 기록은 연구 목적으로 신청하면 1·3·6개월 동안 볼 수 있어요.', 'Public records are open to all. Records marked “On request” can be opened for research for 1, 3 or 6 months.')}</p>
-    <p>${L('열람 신청은 홈페이지 연락처로 보내 주세요. 보고 싶은 기록, 기간, 목적을 함께 적어 주세요.', 'To request access, write via the contact on the homepage with the records, period and purpose.')} <a href="${HOME}" style="text-decoration:underline">soohyunhwang.com ↗</a></p>
+    <p>${L('보고 싶은 기록, 기간, 목적을 함께 적어 주세요.', 'Tell me which records, for how long, and why.')}</p>
+    <p>${reqBtns()}</p>
     <div class="sec-h" style="margin:24px 0 0"><span>Log in</span></div>
     <form onsubmit="login(event)"><label class="sr" for="pw" style="position:absolute;left:-9999px">${T('비밀번호', 'Password')}</label><input id="pw" class="in" type="password" autocomplete="current-password" placeholder="${T('비밀번호', 'Password')}"><button class="btn">${L('로그인', 'Log in')}</button></form>
     <p id="msg" class="msg"></p></div>`);
@@ -782,7 +794,7 @@ async function entryPage(id) {
   const head = `<section class="crumb"><div class="l"><a href="${backHref}">← ${backLabel}</a><span>/</span><span class="lab" style="font-size:13px">${esc(typeEn(e.type))}</span></div><div class="r">${edit}</div></section>
     <section class="dtitle${e.kind === 'question' ? ' dq' : ''}"><h1>${titleOf(e)}</h1><span>${e.kind === 'question' ? '' : esc(typeEn(e.type))}${e.date ? (e.kind === 'question' ? '' : ' · ') + esc(e.date) : ''}${e.kind === 'question' ? qWorks(e) : ''}</span></section>`;
   if (e.locked) {
-    return page(sec, head + (e.preview ? `<section class="tzbig">${teaser(e)}</section>` : '') + `<p class="locked-note">${L(`이 기록은 ‘${esc(e.visibility)}’로 공개되어 있어요. 내용을 보려면 열람을 신청해 주세요.`, `This record is “${esc(VIS_EN[e.visibility] || e.visibility)}”. Please request access to see it.`)} <a href="#/access" style="text-decoration:underline">${L('열람 신청', 'Request access')} →</a></p>`);
+    return page(sec, head + (e.preview ? `<section class="tzbig">${teaser(e)}</section>` : '') + `<div class="locked-note"><p>${e.visibility === '열람 신청' ? L('열람 신청으로 볼 수 있는 기록이에요.', 'This record is available on request.') : L(`이 기록은 ‘${esc(e.visibility)}’로 두었어요.`, `This record is “${esc(VIS_EN[e.visibility] || e.visibility)}”.`)}</p>${e.visibility === '열람 신청' ? reqBtns(e) : ''}</div>`);
   }
   const tzHtml = e.preview ? `<section class="tzbig">${teaser(e)}<span class="tzcap">${L('미리보기', 'Preview')}</span></section>` : '';
   // 미디어
@@ -829,6 +841,15 @@ function chips(name, opts, cur, onchange) {
   return `<div class="chips">${opts.map(([k, ko, en]) => `<label><input type="radio" name="${name}" value="${k}" ${k === cur ? 'checked' : ''} onchange="${onchange}('${k}')">${ko} ${en === ko ? '' : esc(en)}</label>`).join('')}</div>`;
 }
 function typeListFor(f) { const l = f.kind === 'practice' ? (f.sub === 'performance' ? TYPES.performance : TYPES.practice) : f.kind === 'project' ? [] : TYPES[f.kind] || []; return visOnly(l).length ? visOnly(l).concat(l.filter(([k]) => HIDDEN.has(k) && k === f.type)) : l; }
+
+// 질문: 어느 작업에 닿는지 알약으로 바로 고르기(여러 개). 안 고르면 Floating
+function wpickField(f, ws) {
+  const pj = (ALL || []).filter((x) => x.kind === 'project').sort(sortDate).map((p) => ['' + p.id, p.title || p.title_en || '']);
+  const wk = [...(ws || [])].sort((a, b) => String(b.year || '').localeCompare(String(a.year || ''))).map((w) => ['work~' + w.slug, lang === 'en' && w.en ? w.en : w.ko]);
+  const on = new Set(f.links.map((l) => l.id));
+  const pill = ([k, label]) => `<button type="button" class="wp${on.has(k) ? ' on' : ''}" data-k="${esc(k)}" data-l="${esc(label)}" onclick="F.wtog(this)">${esc(label)}</button>`;
+  return `<div class="f"><span class="lab">Works</span><div class="wpk">${pj.map(pill).join('')}${pj.length ? '<span class="wpdiv"></span>' : ''}${wk.map(pill).join('')}</div><span class="hint">${L('안 고르면 Floating에 남아요', 'Leave empty to keep it Floating')}</span></div>`;
+}
 async function writePage(id, q) {
   if (!isAdmin()) return page('access', `<p class="empty" style="padding-top:40px">${L('로그인이 필요해요.', 'Please log in.')} <a href="#/access" style="text-decoration:underline">${L('로그인', 'Log in')} →</a></p>`);
   const ws = await works();
@@ -845,6 +866,8 @@ async function writePage(id, q) {
     let links = [];
     const linkFrom = id || (e._cont || '');
     if (linkFrom) { try { links = (await api('/entries/' + enc(linkFrom) + '/links')).map((x) => (x.url ? { url: x.url, label: x.label } : x.workLink ? { id: 'work~' + x.workLink, label: (workBy(x.workLink) || {}).ko || x.workLink } : { id: x.id, label: x.title || x.title_en || x.id })); } catch {} }
+    // 작업 페이지에서 쓰면 그 작업에 바로 연결
+    if (!id && q.get('w') && !links.some((l) => l.id === q.get('w'))) links.push({ id: q.get('w'), label: workLabel(q.get('w')) });
     FORM = { ...e, files: (e.fileList || []).join('\n'), links, _for: id || 'new:' + q.toString(), _ctx: !id && !!q.get('kind'), _id: id || null };
     if (FORM.type === 'piece') { if (!id) FORM.visibility = '공개'; } else if (!typeListFor(FORM).some(([k]) => k === FORM.type)) FORM.type = (typeListFor(FORM)[0] || [''])[0];
   }
@@ -907,6 +930,7 @@ async function writePage(id, q) {
       <div class="f"><span class="lab">${f.kind === 'question' ? L('질문', 'Question') : 'Title'}</span><div class="two"><input class="in" aria-label="제목" value="${esc(f.title || '')}" oninput="F.set('title',this.value)" placeholder="${f.kind === 'question' ? T('질문 한 줄', 'One question') : '제목'}" required><input class="in" aria-label="Title in English" value="${esc(f.title_en || '')}" oninput="F.set('title_en',this.value)" placeholder="English (optional)"></div></div>
       ${authorField}
       ${f.kind === 'term' ? originField : `<div class="f"><label class="lab" for="date">Date</label><input id="date" class="in" style="max-width:220px" value="${esc(f.date || '')}" oninput="F.set('date',this.value)" placeholder="2026.11.29"></div>`}
+      ${f.kind === 'question' ? wpickField(f, ws) : ''}
       ${f.kind === 'question' ? noteField : ''}
       ${f.kind === 'term' ? '' : filesField}
       ${['rvideo', 'video'].includes(f.type) ? `<div class="f"><span class="lab">${L('미리보기 (3~5초)', 'Preview (3–5 s)')}</span>${f.preview ? `<div class="tzform">${teaser(f)}<button type="button" class="btn ghost" onclick="F.prevDel()">${L('빼기', 'Remove')}</button></div>` : `<label class="drop"><input type="file" accept="video/*" hidden onchange="F.prevUp(this.files)">${L('짧게 자른 영상을 골라 주세요 (10MB까지). 소리 없이 반복되고, 위에 이름이 표시돼요.', 'Choose a short clip (up to 10MB). Plays muted on loop with your name over it.')}</label>`}<span class="hint">${L('전체 영상은 Files에 링크로 넣고, 공개 범위를 “열람 신청”으로 두면 미리보기만 보여요.', 'Put the full video as a link and set visibility to “On request”: only the preview is shown.')}</span><span id="upmsg3" class="msg"></span></div>` : ''}
@@ -930,6 +954,7 @@ const F = {
   sub(s) { FORM.sub = s; FORM.type = (typeListFor(FORM)[0] || [''])[0]; F.rerender(); },
   type(t) { FORM.type = t; F.rerender(); },
   unlink(i) { FORM.links.splice(i, 1); F.rerender(); },
+  wtog(b) { const k = b.dataset.k; const i = FORM.links.findIndex((l) => l.id === k); if (i >= 0) FORM.links.splice(i, 1); else FORM.links.push({ id: k, label: b.dataset.l }); F.rerender(); },
   fdel(i) { const a = String(FORM.files || '').split('\n').map((s) => s.trim()).filter(Boolean); a.splice(i, 1); FORM.files = a.join('\n'); F.rerender(); },
   fmove(i, d) { const a = String(FORM.files || '').split('\n').map((s) => s.trim()).filter(Boolean); const j = i + d; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; FORM.files = a.join('\n'); F.rerender(); },
   async shrink(file) {
@@ -996,9 +1021,8 @@ const F = {
     if (!pairs.length) return 0;
     try {
       const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 20000);
-      const r = await fetch(API + '/translate', { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ texts: pairs.map(([k]) => f[k]) }) });
-      clearTimeout(tm); if (!r.ok) return 0;
-      const { texts } = await r.json();
+      const texts = await trTexts(pairs.map(([k]) => f[k]), ctl.signal);
+      clearTimeout(tm); if (!texts) return 0;
       pairs.forEach(([, e], i) => { if (texts[i]) f[e] = texts[i]; });
       return pairs.length;
     } catch { return 0; }
@@ -1057,14 +1081,31 @@ window.exportAll = async () => {
 // 첫 화면 소개 글: 설정에서 그때그때 고침 (비워 두면 처음 문장)
 const INTRO0 = { ko: '극장의 시각 중심 관람을 흔들고, 몸 감각의 공동성을 실험해 온 과정의 기록. 공개된 결과는 홈페이지에, 그 뒤의 과정은 여기에.', en: 'A record of processes that unsettle the visual regime of the theatre and test a shared sense of the body. Finished works live on the homepage; what lies behind them lives here.' };
 const introText = () => { const o = (SETTINGS && SETTINGS.intro) || {}; return L(esc(o.ko || INTRO0.ko), esc(o.en || o.ko || INTRO0.en)); };
+
+// 번역 전에 작품·프로젝트 이름을 내가 정한 영어 이름으로 먼저 바꿔 둠 (예: 히히히스토리 → hihihistory)
+function nameMap() {
+  const m = [];
+  for (const w of WORKS || []) if (w.ko && w.en && w.ko !== w.en) m.push([w.ko, w.en]);
+  for (const p of ALL || []) if (p.kind === 'project' && p.title && p.title_en && p.title !== p.title_en) m.push([p.title, p.title_en]);
+  return m.sort((a, b) => b[0].length - a[0].length);
+}
+async function trTexts(texts, signal) {
+  const nm = nameMap();
+  const pre = texts.map((t) => nm.reduce((acc, [ko, en]) => acc.split(ko).join(en), String(t || '')));
+  const r = await fetch(API + '/translate', { method: 'POST', signal, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ texts: pre }) });
+  if (!r.ok) return null;
+  const out = (await r.json()).texts || [];
+  // 이름만 있는 칸은 번역 없이 그대로
+  return out.map((t, i) => (nm.some(([, en]) => en === pre[i].trim()) ? pre[i].trim() : t));
+}
 const SETGROUPS = [
-  ['themes', 'Themes', 'References › Themes', () => THEMES],
-  ['design', 'Design', 'References › Design', () => DESIGN],
-  ['process', 'Process', 'Artistic Research › 프로젝트 › Process', () => TYPES.research.filter(([k]) => k !== 'task')],
+  ['process', 'Process', 'Artistic Research › 프로젝트 › Process', () => TYPES.research.filter(([k]) => k !== 'task'), 'Artistic Research'],
+  ['practice', 'Categories', 'Public Practice 칸 (Performances 다음)', () => PRACT0, 'Public Practice'],
   ['presented', 'Presented', 'Public Practice › 작품 › Presented', () => TYPES.performance],
-  ['practice', 'Public Practice', 'Public Practice 칸 (Performances 다음)', () => PRACT0],
   ['activity', 'Activity records', 'Public Practice › 워크숍·토크 등 › 기록 칸', () => TYPES.practice],
-  ['labels', 'Labels', 'Public Practice 목록·작품 이력의 이름표 (한국어 → English)', () => Object.entries(NOTE_EN).map(([k, en]) => [k, k, en])],
+  ['labels', 'Labels', '목록·작품 이력의 이름표 (한국어 → English)', () => Object.entries(NOTE_EN).map(([k, en]) => [k, k, en])],
+  ['themes', 'Themes', 'References › Themes', () => THEMES, 'References'],
+  ['design', 'Design', 'References › Design', () => DESIGN],
 ];
 // Public Practice 칸: 기본 칸은 원래 묶음(sub)을 그대로, 새로 만든 칸은 자기 이름이 곧 묶음
 const PRACT0 = [['workshop', '워크숍', 'Workshops'], ['residency', '랩·레지던시', 'Labs & Residencies'], ['talk', '토크', 'Talks'], ['writing', '글', 'Writings'], ['film', '필름', 'Films']];
@@ -1096,16 +1137,18 @@ async function settingsPage() {
   if (!isAdmin()) return page('access', `<p class="empty" style="padding-top:40px">${L('로그인이 필요해요.', 'Please log in.')}</p>`);
   if (!SG) { SG = Object.fromEntries(SETGROUPS.map(([k, , , get]) => [k, (Array.isArray(SETTINGS[k]) ? SETTINGS[k] : get().map(([a, b, c]) => [a, b, c, false])).map((x) => [...x])])); const io = SETTINGS.intro || {}; SG.intro = { ko: io.ko || INTRO0.ko, en: io.en || INTRO0.en }; SG.wm = SETTINGS.watermark || '© Hwang Soo Hyun'; }
   const item = (g, x, i, n) => `<div class="sitem${x[3] ? ' hid' : ''}"><input class="in" value="${esc(x[1] || '')}" oninput="SG.${g}[${i}][1]=this.value" aria-label="한국어"><input class="in sen" value="${esc(x[2] || '')}" oninput="SG.${g}[${i}][2]=this.value" aria-label="English"><span class="sbtn"><button type="button" ${i ? '' : 'disabled'} onclick="sMove('${g}',${i},-1)" aria-label="${T('앞으로', 'Earlier')}">←</button><button type="button" ${i < n - 1 ? '' : 'disabled'} onclick="sMove('${g}',${i},1)" aria-label="${T('뒤로', 'Later')}">→</button><button type="button" onclick="sHide('${g}',${i})">${x[3] ? L('보이기', 'Show') : L('숨기기', 'Hide')}</button></span></div>`;
-  const groups = SETGROUPS.map(([k, name, where]) => `<section class="sgrp"><div class="hh"><span class="lab">${name}</span><span class="muted" style="font-size:12px">${where}</span></div><div class="sitems">${SG[k].map((x, i) => item(k, x, i, SG[k].length)).join('')}<button type="button" class="sadd" onclick="sAdd('${k}')">+ ${L('더하기', 'Add')}</button></div></section>`).join('');
+  const groups = SETGROUPS.map(([k, name, where, , menu]) => `${menu ? `<h2 class="smenu">${menu}</h2>` : ''}<section class="sgrp"><div class="hh"><span class="lab">${name}</span><span class="muted" style="font-size:12px">${where}</span></div><div class="sitems">${SG[k].map((x, i) => item(k, x, i, SG[k].length)).join('')}<button type="button" class="sadd" onclick="sAdd('${k}')">+ ${L('더하기', 'Add')}</button></div></section>`).join('');
   return page('access', `
     <section class="ptitle" style="padding-top:28px"><h1 style="font-size:28px">${L('설정', 'Settings')}</h1></section>
     <p class="nonehint">${L('이름을 바꿔도 이미 분류된 자료는 그대로 따라가요. 숨기면 고르는 목록에서만 빠지고 자료와 분류는 남아요.', 'Renaming keeps existing items. Hidden items disappear from pickers only.')}</p>
+    <h2 class="smenu">Home</h2>
     <section class="sgrp"><div class="hh"><span class="lab">${L('소개 글', 'Intro')}</span><span class="muted" style="font-size:12px">${L('첫 화면 이름 아래', 'Under the name on the home page')}</span></div>
       <div class="two" style="padding:12px 0 4px"><textarea class="in" rows="3" oninput="SG.intro.ko=this.value">${esc(SG.intro.ko)}</textarea><textarea class="in" rows="3" oninput="SG.intro.en=this.value">${esc(SG.intro.en)}</textarea></div>
       <div class="f" style="padding:8px 0 4px"><span class="lab">${L('영상 위 이름 표시', 'Watermark')}</span><input class="in" style="max-width:320px" value="${esc(SG.wm)}" oninput="SG.wm=this.value"></div></section>
     ${groups}
     <div class="actions"><button class="btn" type="button" onclick="sSave()">${L('저장', 'Save')}</button><span id="smsg" class="msg"></span></div>
-    <section class="sgrp" style="margin-top:44px"><div class="hh"><span class="lab">Backup</span><span class="muted" style="font-size:12px">${L('한 달에 한 번 자동으로도 저장돼요', 'Also saved automatically once a month')}</span></div>
+    <h2 class="smenu" style="margin-top:56px">Backup</h2>
+    <section class="sgrp"><div class="hh"><span class="lab">Backup</span><span class="muted" style="font-size:12px">${L('한 달에 한 번 자동으로도 저장돼요', 'Also saved automatically once a month')}</span></div>
       <div class="bkrow"><button class="btn ghost" type="button" onclick="bkNow()">${L('지금 백업하기', 'Back up now')}</button><button class="btn ghost" type="button" onclick="exportAll()">${L('글 전체 내려받기 (JSON)', 'Download all records (JSON)')}</button><button class="btn ghost" type="button" onclick="exportZip()">${L('파일까지 모두 내려받기 (ZIP)', 'Download everything with files (ZIP)')}</button><span id="msg" class="ok"></span></div>
       <div id="bklist" class="bklist"></div></section>`);
 }
@@ -1116,6 +1159,9 @@ window.sSave = async () => {
   const m = document.getElementById('smsg');
   try {
     const body = Object.fromEntries(Object.entries(SG).filter(([k]) => k !== 'intro' && k !== 'wm').map(([k, list]) => [k, list.filter((x) => (x[1] || x[2] || '').trim()).map(([a, b, c, h]) => [k === 'labels' && /^la-/.test(a) ? (b || '').trim() : a, (b || '').trim(), (c || '').trim(), !!h])]));
+    // 영어 칸이 비어 있으면 저장할 때 자동 번역
+    const miss = []; for (const [k, list] of Object.entries(body)) if (k !== 'labels') list.forEach((x) => { if (x[1] && !x[2]) miss.push(x); });
+    if (miss.length) { m.textContent = T('영어 칸을 채우는 중…', 'Filling English…'); try { const out = await trTexts(miss.map((x) => x[1])); if (out) miss.forEach((x, i) => { if (out[i]) x[2] = String(out[i]).replace(/^./, (c) => c.toUpperCase()); }); } catch {} }
     body.intro = { ko: (SG.intro.ko || '').trim(), en: (SG.intro.en || '').trim() }; body.watermark = (SG.wm || '').trim() || '© Hwang Soo Hyun';
     await api('/settings', { method: 'PUT', body: JSON.stringify(body) });
     applySettings(body); SG = null; await route(); toast(L('설정을 저장했어요.', 'Settings saved.'));
@@ -1123,7 +1169,7 @@ window.sSave = async () => {
 };
 async function bkList() {
   const el = document.getElementById('bklist'); if (!el) return;
-  try { const xs = await api('/backups'); el.innerHTML = xs.length ? xs.map((x) => `<a href="${fileUrl('r2:' + x.key)}" download>${esc(x.key.replace('backups/', '').replace('.json', ''))}<span class="n">${Math.max(1, Math.round(x.size / 1024))} KB</span></a>`).join('') : `<span class="muted">${L('아직 저장된 백업이 없어요.', 'No backups yet.')}</span>`; } catch { el.innerHTML = ''; }
+  try { const xs = await api('/backups'); el.innerHTML = xs.length ? xs.map((x) => `<a href="${fileUrl('r2:' + x.key)}" download>${esc(x.key.replace('backups/', '').replace('.json', ''))}<span class="n">${Math.max(1, Math.round(x.size / 1024))} KB</span></a>`).join('') : `<span class="muted">${L('아직 없어요.', 'Nothing yet.')}</span>`; } catch { el.innerHTML = ''; }
 }
 window.bkNow = async () => { const m = document.getElementById('msg'); m.textContent = T('저장하는 중…', 'Saving…'); try { const r = await api('/backup', { method: 'POST' }); m.textContent = T(`저장했어요 · 기록 ${r.entries} · 파일 ${r.files}`, `Saved · ${r.entries} records · ${r.files} files`); bkList(); } catch (err) { m.textContent = err.message; } };
 window.exportZip = async () => {
