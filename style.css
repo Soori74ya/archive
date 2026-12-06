@@ -669,3 +669,8 @@ body.picking #toast { bottom: 84px; }
 .wpk .wp.on { background: #000; color: #fff; }
 .access form .btn { white-space: nowrap; }
 .reqbtns .btn { padding: 10px 18px; }
+
+/* 2026.12.6 d — References 카드 제목 3줄, 줄 보기 라벨 칸 */
+.card .cb .t { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.arow.rrow { grid-template-columns: 110px minmax(0, 1fr) 220px 90px; }
+.arow.rrow .ak { font-size: 13px; color: #555; padding-top: 3px; }

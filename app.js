@@ -671,7 +671,15 @@ const kwOf = (e) => String((e && e.keywords) || '').split(',').map((x) => x.trim
 const themesOf = (e) => kwOf(e).filter((k) => !HIDDEN.has(k) && THEMES.some(([t]) => t === k));
 const designOf = (e) => kwOf(e).filter((k) => !HIDDEN.has(k) && DESIGN.some(([t]) => t === k));
 const tagsOf = (e) => [...themesOf(e), ...designOf(e)];
-const rview = (list) => (VIEW === 'list' ? `<div class="alist">${list.map(erow).join('')}</div>` : `<div class="grid">${list.map(refCard).join('')}</div>`);
+// Kinds: 직접 고른 종류만 (링크·이미지는 넣을 때 자동으로 붙는 형식이라 세지 않음)
+const KIND_SKIP = ['link', 'image'];
+const kindList = () => visOnly(TYPES.reference || []).filter(([k]) => !KIND_SKIP.includes(k));
+const kindOf = (e) => (e && e.type && !KIND_SKIP.includes(e.type) && (TYPES.reference || []).some(([k]) => k === e.type) ? e.type : '');
+const labOf = (arr, k) => { const x = arr.find(([a]) => a === k); return x ? L(esc(x[1]), esc(x[2])) : ''; };
+const refLabels = (e) => [...themesOf(e).map((k) => labOf(THEMES, k)), ...designOf(e).map((k) => labOf(DESIGN, k)), kindOf(e) ? labOf(TYPES.reference, kindOf(e)) : ''].filter(Boolean).join(' · ');
+// References 줄: 날짜 | 제목 + 작업 | 세부 라벨 | 보는 사람(로그인했을 때만)
+const refRow = (e) => { const ws = worksOf(e.id); return `<a class="arow rrow" href="#/e/${enc(e.id)}"><span class="ad">${esc(e.date || '')}</span><span class="at"><span class="att">${titleOf(e)}</span>${ws.length ? `<span class="av">${ws.map((w) => esc(w.name)).join(' · ')}</span>` : ''}</span><span class="ak">${refLabels(e)}</span><span class="ar">${isAdmin() ? `<span class="vis">${L(esc(e.visibility), esc(VIS_EN[e.visibility] || ''))}</span>` : ''}</span></a>`; };
+const rview = (list) => (VIEW === 'list' ? `<div class="alist">${list.map(refRow).join('')}</div>` : `<div class="grid">${list.map(refCard).join('')}</div>`);
 async function referencesPage(q) {
   await allLinks(); await works();
   // 한 번에 하나만: 첫 줄(묶음) → 둘째 줄(이름 하나). 묶음은 그 묶음에 놓인 자료만 보여 줌
@@ -684,7 +692,7 @@ async function referencesPage(q) {
   const subRow = (opts) => `<div class="gsub">${opts.map(([k, label, n]) => `<a class="gs${v === k ? ' on' : ''}" href="#/references?f=${g}${v === k ? '' : '&v=' + encodeURIComponent(k)}">${label}<span class="n">${n}</span></a>`).join('')}</div>`;
   let sub = ''; let hint = ''; let shown = list;
   if (g === 'none') {
-    shown = list.filter((e) => !hw(e) && !tagsOf(e).length);
+    shown = list.filter((e) => !hw(e) && !tagsOf(e).length && !kindOf(e));
     hint = `<p class="nonehint">${L('아직 어디에도 닿지 않은 자료', 'References not yet tied to anything')}</p>`;
   } else if (g === 'works') {
     const cnt = new Map(); for (const e of list) for (const x of worksOf(e.id)) cnt.set(x.key, (cnt.get(x.key) || 0) + 1);
@@ -696,9 +704,9 @@ async function referencesPage(q) {
     shown = list.filter((e) => (v ? of(e).includes(v) : of(e).length));
   } else if (g === 'kinds') {
     // 쓸 때 고른 형태(책·글, 개념 …)를 그대로 보여 줌
-    const ks = visOnly(TYPES.reference || []);
-    sub = subRow(ks.map(([k, ko, en]) => [k, L(esc(ko), esc(en)), list.filter((e) => e.type === k).length]).filter((x) => x[2]));
-    shown = list.filter((e) => (v ? e.type === v : ks.some(([k]) => k === e.type)));
+    const ks = kindList();
+    sub = subRow(ks.map(([k, ko, en]) => [k, L(esc(ko), esc(en)), list.filter((e) => kindOf(e) === k).length]).filter((x) => x[2]));
+    shown = list.filter((e) => (v ? kindOf(e) === v : kindOf(e)));
   }
   const empty = `<p class="empty">${sqv ? L('찾는 것이 없어요.', 'Nothing found.') : g === 'none' ? L('떠 있는 것이 없어요.', 'Nothing floating.') : L('아직 없어요.', 'Nothing yet.')}</p>`;
   return page('references', `${topbar('REFERENCES', 'references', T('찾기 — 제목, 저자, 메모', 'Search'), '#/write?kind=reference')}
@@ -1254,6 +1262,15 @@ window.themeAdd = async (k) => {
   refresh(); await route(); selBar(); if (document.getElementById('mvpop')) wlinkOpen();
   toast(L(`${ids.length}개${all ? '에서 뺌' : '에 붙임'}: ${T6[1]}`, `${all ? 'Removed' : 'Added'} ${T6[2]} · ${ids.length}`), async () => { for (const [id, kw] of before) await api('/entries/' + enc(id), { method: 'PUT', body: JSON.stringify({ keywords: kw || null }) }); refresh(); await route(); selBar(); });
 };
+// Kinds: 하나만 고름. 이미 고른 것을 다시 누르면 빼기(원래 형식으로)
+window.kindSet = async (k) => {
+  const A = ALL || []; const ids = [...SEL]; const before = ids.map((id) => { const e = A.find((x) => x.id === id) || {}; return [id, e.type || 'link']; });
+  const all = ids.every((id) => kindOf(A.find((x) => x.id === id)) === k);
+  for (const [id, t] of before) { const e = A.find((x) => x.id === id) || {}; const back = KIND_SKIP.includes(t) ? t : (isImg(e.thumb) || (e.fileList || []).some(isImg) ? 'image' : 'link'); await api('/entries/' + enc(id), { method: 'PUT', body: JSON.stringify({ type: all ? back : k }) }); }
+  const lab = (TYPES.reference.find(([x]) => x === k) || [, k, k]);
+  refresh(); await route(); selBar(); if (document.getElementById('mvpop')) wlinkOpen();
+  toast(L(`${ids.length}개${all ? '에서 뺌' : '에 붙임'}: ${lab[1]}`, `${all ? 'Removed' : 'Set'} ${lab[2]} · ${ids.length}`), async () => { for (const [id, t] of before) await api('/entries/' + enc(id), { method: 'PUT', body: JSON.stringify({ type: t }) }); refresh(); await route(); selBar(); });
+};
 window.fTheme = (el, k) => { const cur = kwOf(FORM); const next = cur.includes(k) ? cur.filter((x) => x !== k) : [...cur, k]; FORM.keywords = next.join(','); el.classList.toggle('on'); };
 // 고른 기록들에 작업(작품·프로젝트·활동) 연결 — 여러 개 이어서, 다시 누르면 빼기, 되돌리기 가능
 window.wlinkOpen = () => {
@@ -1264,7 +1281,9 @@ window.wlinkOpen = () => {
   const isRef = location.hash.startsWith('#/references');
   const tagOn = (k) => ids.every((id) => tagsOf((ALL || []).find((x) => x.id === id)).includes(k));
   const rowT = (name, G) => `<div class="wlrow"><span class="lab">${name}</span><div class="wpicks">${G.map(([k, ko, en]) => `<button type="button" class="wpick${tagOn(k) ? ' on' : ''}" onclick="themeAdd('${k}')">${L(ko, en)}</button>`).join('')}</div></div>`;
-  pop.innerHTML = `<div class="mvbox wlbox"><div class="mvh"><span>${isRef ? L('연결 · 분류', 'Link · Tag') : L('연결', 'Link')} · ${L(`${ids.length}개`, `${ids.length} selected`)}</span><button type="button" class="x" aria-label="${T('닫기', 'Close')}" onclick="moveClose()">×</button></div><div class="wlrows"><div class="wlrow"><span class="lab">Works</span><div class="wpicks">${allWorkKeys().map((k) => `<button type="button" class="wpick${has(k) ? ' on' : ''}" onclick="wlinkTo('${esc(k)}')">${esc(workLabel(k))}</button>`).join('')}</div></div>${isRef ? rowT('Themes', visOnly(THEMES)) + rowT('Materials', visOnly(DESIGN)) : ''}</div></div>`;
+  const kOn = (k) => ids.every((id) => kindOf((ALL || []).find((x) => x.id === id)) === k);
+  const rowK = () => `<div class="wlrow"><span class="lab">Kinds</span><div class="wpicks">${kindList().map(([k, ko, en]) => `<button type="button" class="wpick${kOn(k) ? ' on' : ''}" onclick="kindSet('${k}')">${L(ko, en)}</button>`).join('')}</div></div>`;
+  pop.innerHTML = `<div class="mvbox wlbox"><div class="mvh"><span>${isRef ? L('연결 · 분류', 'Link · Tag') : L('연결', 'Link')} · ${L(`${ids.length}개`, `${ids.length} selected`)}</span><button type="button" class="x" aria-label="${T('닫기', 'Close')}" onclick="moveClose()">×</button></div><div class="wlrows"><div class="wlrow"><span class="lab">Works</span><div class="wpicks">${allWorkKeys().map((k) => `<button type="button" class="wpick${has(k) ? ' on' : ''}" onclick="wlinkTo('${esc(k)}')">${esc(workLabel(k))}</button>`).join('')}</div></div>${isRef ? rowT('Themes', visOnly(THEMES)) + rowT('Materials', visOnly(DESIGN)) + rowK() : ''}</div></div>`;
   pop.onclick = (ev) => { if (ev.target === pop) moveClose(); };
 };
 window.wlinkTo = async (k) => {
