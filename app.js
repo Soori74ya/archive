@@ -287,7 +287,7 @@ async function projectsPage(q) {
   const A = await all();
   let body;
   if (!s) body = grid(A.filter((e) => e.kind === 'research').sort(sortDate));
-  else if (s === 'fragments') body = `<p class="nonehint">${L('아직 어디에도 닿지 않은 재료', 'Materials not yet tied to anything')}</p>` + quickNote('') + grid(A.filter((e) => e.kind === 'research' && !e.project).sort(sortDate));
+  else if (s === 'fragments') body = `<p class="nonehint">${L('아직 어디에도 닿지 않은 기록', 'Records not yet tied to anything')}</p>` + quickNote('') + grid(A.filter((e) => e.kind === 'research' && !e.project).sort(sortDate));
   else {
     const ps = A.filter((e) => e.kind === 'project' && e.sub === s).sort(sortDate);
     const plus = s === 'ongoing' ? plusCard('#/write?kind=project&sub=ongoing', '프로젝트 시작', 'New project') : plusCard('#/write?kind=project&sub=past', '지난 작업 더하기', 'Add past work');
@@ -324,7 +324,7 @@ async function projectPage(id, q) {
   const sketch = `<div class="sketch">${imgs.length ? `<div class="sk-imgs">${imgs.map((u) => `<img src="${esc(u)}" alt="">`).join('')}</div>` : ''}${body ? `<div class="sk-text">${esc(body)}</div>` : ''}${!imgs.length && !body ? `<p class="empty">${L('아직 없어요.', 'Nothing yet.')}</p>` : ''}</div>`;
   const mtypes = visOnly(TYPES.research).filter(([k]) => k !== 'task');
   const chipsRow = `<div class="mchips gpills"><button type="button" class="gp on" onclick="mfilter(this,'')">Latest</button>${mtypes.map(([k, , en]) => `<button type="button" class="gp" onclick="mfilter(this,'${k}')">${esc(en)}</button>`).join('')}<button type="button" class="gp" onclick="mfilter(this,'linked')">Connection${linked.length ? ' ' + linked.length : ''}</button></div>`;
-  const mgrid = `<div class="grid" id="mgrid">${mats.map((e) => card(e).replace('<a class="card"', `<a class="card" data-type="${esc(e.type)}"`)).join('')}${linked.map((e) => card(e).replace('<a class="card"', '<a class="card linked" data-type="linked"')).join('')}${plusCard(`#/write?kind=research&project=${enc(id)}`, '재료 더하기', 'Add material')}</div>`;
+  const mgrid = `<div class="grid" id="mgrid">${mats.map((e) => card(e).replace('<a class="card"', `<a class="card" data-type="${esc(e.type)}"`)).join('')}${linked.map((e) => card(e).replace('<a class="card"', '<a class="card linked" data-type="linked"')).join('')}${plusCard(`#/write?kind=research&project=${enc(id)}`, '기록 더하기', 'Add a record')}</div>`;
   const tgrid = `<div class="grid">${tasks.map(card).join('')}${plusCard(`#/write?kind=research&type=task&project=${enc(id)}`, '태스크 더하기', 'Add task')}</div>`;
   const step = (i, name, n) => `<button type="button" class="st s${i}" onclick="pgo(${i})">${name}${n !== null ? ` <span class="n">${n}</span>` : ''}</button>`;
   const foot = (prev, next) => `<div class="pfoot">${prev ? `<button type="button" class="btn ghost" onclick="pgo(${prev[0]})">← ${prev[1]}</button>` : '<span></span>'}${next ? `<button type="button" class="btn ghost" onclick="pgo(${next[0]})">${next[1]} →</button>` : '<span></span>'}</div>`;
@@ -668,9 +668,9 @@ function refCard(e) {
 let THEMES = [['self', '나', 'Self'], ['body', '몸', 'Body'], ['dance', '춤', 'Dance'], ['choreo', '안무', 'Choreography'], ['pa', '공연예술', 'Performing arts'], ['time', '동시대', 'Our Time']];
 let DESIGN = [['space', '공간', 'Space'], ['costume', '의상', 'Costume'], ['light', '조명', 'Light'], ['object', '오브제', 'Object'], ['sound', '소리', 'Sound']];
 const kwOf = (e) => String((e && e.keywords) || '').split(',').map((x) => x.trim()).filter(Boolean);
-const themesOf = (e) => kwOf(e).filter((k) => THEMES.some(([t]) => t === k));
-const designOf = (e) => kwOf(e).filter((k) => DESIGN.some(([t]) => t === k));
-const tagsOf = (e) => kwOf(e).filter((k) => [...THEMES, ...DESIGN].some(([t]) => t === k));
+const themesOf = (e) => kwOf(e).filter((k) => !HIDDEN.has(k) && THEMES.some(([t]) => t === k));
+const designOf = (e) => kwOf(e).filter((k) => !HIDDEN.has(k) && DESIGN.some(([t]) => t === k));
+const tagsOf = (e) => [...themesOf(e), ...designOf(e)];
 const rview = (list) => (VIEW === 'list' ? `<div class="alist">${list.map(erow).join('')}</div>` : `<div class="grid">${list.map(refCard).join('')}</div>`);
 async function referencesPage(q) {
   await allLinks(); await works();
@@ -680,7 +680,7 @@ async function referencesPage(q) {
   let list = (await all()).filter((e) => e.kind === 'reference').sort(sortDate);
   const sqv = SQ.references.trim(); if (sqv) list = list.filter((e) => hit(e, sqv));
   const hw = (e) => worksOf(e.id).length > 0;
-  const bar = `<span class="gpills">${[['', 'Latest'], ['works', 'Works'], ['themes', 'Themes'], ['design', 'Design'], ['none', 'Floating']].map(([k, en]) => `<a class="gp${g === k ? ' on' : ''}" href="#/references${k ? '?f=' + k : ''}">${en}</a>`).join('')}</span>`;
+  const bar = `<span class="gpills">${[['', 'Latest'], ['works', 'Works'], ['themes', 'Themes'], ['design', 'Materials'], ['kinds', 'Kinds'], ['none', 'Floating']].map(([k, en]) => `<a class="gp${g === k ? ' on' : ''}" href="#/references${k ? '?f=' + k : ''}">${en}</a>`).join('')}</span>`;
   const subRow = (opts) => `<div class="gsub">${opts.map(([k, label, n]) => `<a class="gs${v === k ? ' on' : ''}" href="#/references?f=${g}${v === k ? '' : '&v=' + encodeURIComponent(k)}">${label}<span class="n">${n}</span></a>`).join('')}</div>`;
   let sub = ''; let hint = ''; let shown = list;
   if (g === 'none') {
@@ -694,6 +694,11 @@ async function referencesPage(q) {
     const arr = g === 'themes' ? THEMES : DESIGN; const of = g === 'themes' ? themesOf : designOf;
     sub = subRow(visOnly(arr).map(([k, ko, en]) => [k, L(esc(ko), esc(en)), list.filter((e) => of(e).includes(k)).length]));
     shown = list.filter((e) => (v ? of(e).includes(v) : of(e).length));
+  } else if (g === 'kinds') {
+    // 쓸 때 고른 형태(책·글, 개념 …)를 그대로 보여 줌
+    const ks = visOnly(TYPES.reference || []);
+    sub = subRow(ks.map(([k, ko, en]) => [k, L(esc(ko), esc(en)), list.filter((e) => e.type === k).length]).filter((x) => x[2]));
+    shown = list.filter((e) => (v ? e.type === v : ks.some(([k]) => k === e.type)));
   }
   const empty = `<p class="empty">${sqv ? L('찾는 것이 없어요.', 'Nothing found.') : g === 'none' ? L('떠 있는 것이 없어요.', 'Nothing floating.') : L('아직 없어요.', 'Nothing yet.')}</p>`;
   return page('references', `${topbar('REFERENCES', 'references', T('찾기 — 제목, 저자, 메모', 'Search'), '#/write?kind=reference')}
@@ -938,7 +943,7 @@ async function writePage(id, q) {
       ${scoreField}
       <div class="f bigf"><span class="lab">${f.kind === 'question' ? L('덧붙인 글 (선택)', 'Note (optional)') : 'Text'} <button type="button" class="bigbtn" onclick="bigWrite(this)">${L('⤢ 크게 쓰기', '⤢ Expand')}</button><button type="button" class="bigbtn" onclick="F.tr(this)">${L('EN 자동 번역', 'Auto-translate EN')}</button></span><div class="two"><textarea class="in" rows="7" aria-label="본문" oninput="F.set('body',this.value)">${esc(f.body || '')}</textarea><textarea class="in" rows="7" aria-label="Text in English" placeholder="English (optional)" oninput="F.set('body_en',this.value)">${esc(f.body_en || '')}</textarea></div><span class="hint">${L('짧은 글은 두 언어를 함께 적어요. 긴 글의 영어판은 기록을 따로 만들어 연결해요', 'Write short texts in both languages. For long texts, add the English version as a separate record and connect it')}</span></div>
       ${['term', 'question'].includes(f.kind) ? `<div class="f"><span class="lab">${L('연결된 작업', 'Works')}</span>${conn}<span class="hint">${L('작품이나 프로젝트 이름으로 찾기', 'Search works or projects')}</span></div>` : ''}
-      ${f.kind === 'reference' ? `<div class="f"><span class="lab">Themes · Design</span><div class="chips">${visOnly(THEMES).map(([k, ko, en]) => `<button type="button" class="chip${themesOf(f).includes(k) ? ' on' : ''}" onclick="fTheme(this,'${k}')">${L(ko, en)}</button>`).join('')}<span class="thdiv"></span>${visOnly(DESIGN).map(([k, ko, en]) => `<button type="button" class="chip${designOf(f).includes(k) ? ' on' : ''}" onclick="fTheme(this,'${k}')">${L(ko, en)}</button>`).join('')}</div><span class="hint">${L('선택 · 여러 개 가능 · 나중에 골라도 돼요', 'Optional · several allowed')}</span></div>` : ''}<div class="f"><span class="lab">Visibility</span>${vis}</div>
+      ${f.kind === 'reference' ? `<div class="f"><span class="lab">Themes · Materials</span><div class="chips">${visOnly(THEMES).map(([k, ko, en]) => `<button type="button" class="chip${themesOf(f).includes(k) ? ' on' : ''}" onclick="fTheme(this,'${k}')">${L(ko, en)}</button>`).join('')}<span class="thdiv"></span>${visOnly(DESIGN).map(([k, ko, en]) => `<button type="button" class="chip${designOf(f).includes(k) ? ' on' : ''}" onclick="fTheme(this,'${k}')">${L(ko, en)}</button>`).join('')}</div><span class="hint">${L('선택 · 여러 개 가능 · 나중에 골라도 돼요', 'Optional · several allowed')}</span></div>` : ''}<div class="f"><span class="lab">Visibility</span>${vis}</div>
       ${['term', 'question'].includes(f.kind) ? '' : `<details class="more"${f.links.length || f.rights ? ' open' : ''}><summary>${L('더 보기 · 연결, 저작권', 'More · connections, rights')}</summary>
       <div class="f"><span class="lab">Connections</span>${conn}<span class="hint">${L('한쪽에서 연결하면 양쪽에 함께 나타나요', 'Connect once; it shows on both sides')}</span></div>
       <div class="f"><label class="lab" for="rights">Rights</label><input id="rights" class="in" value="${esc(f.rights || '')}" oninput="F.set('rights',this.value)" placeholder="${T('예: 사진 이름 · © 황수현', 'e.g. Photo: name · © Hwang Soo Hyun')}"></div>
@@ -1105,7 +1110,7 @@ const SETGROUPS = [
   ['activity', 'Activity records', 'Public Practice › 워크숍·토크 등 › 기록 칸', () => TYPES.practice],
   ['labels', 'Labels', '목록·작품 이력의 이름표 (한국어 → English)', () => Object.entries(NOTE_EN).map(([k, en]) => [k, k, en])],
   ['themes', 'Themes', 'References › Themes', () => THEMES, 'References'],
-  ['design', 'Design', 'References › Design', () => DESIGN],
+  ['design', 'Materials', 'References › Materials (재료)', () => DESIGN],
 ];
 // Public Practice 칸: 기본 칸은 원래 묶음(sub)을 그대로, 새로 만든 칸은 자기 이름이 곧 묶음
 const PRACT0 = [['workshop', '워크숍', 'Workshops'], ['residency', '랩·레지던시', 'Labs & Residencies'], ['talk', '토크', 'Talks'], ['writing', '글', 'Writings'], ['film', '필름', 'Films']];
@@ -1259,7 +1264,7 @@ window.wlinkOpen = () => {
   const isRef = location.hash.startsWith('#/references');
   const tagOn = (k) => ids.every((id) => tagsOf((ALL || []).find((x) => x.id === id)).includes(k));
   const rowT = (name, G) => `<div class="wlrow"><span class="lab">${name}</span><div class="wpicks">${G.map(([k, ko, en]) => `<button type="button" class="wpick${tagOn(k) ? ' on' : ''}" onclick="themeAdd('${k}')">${L(ko, en)}</button>`).join('')}</div></div>`;
-  pop.innerHTML = `<div class="mvbox wlbox"><div class="mvh"><span>${isRef ? L('연결 · 분류', 'Link · Tag') : L('연결', 'Link')} · ${L(`${ids.length}개`, `${ids.length} selected`)}</span><button type="button" class="x" aria-label="${T('닫기', 'Close')}" onclick="moveClose()">×</button></div><div class="wlrows"><div class="wlrow"><span class="lab">Works</span><div class="wpicks">${allWorkKeys().map((k) => `<button type="button" class="wpick${has(k) ? ' on' : ''}" onclick="wlinkTo('${esc(k)}')">${esc(workLabel(k))}</button>`).join('')}</div></div>${isRef ? rowT('Themes', visOnly(THEMES)) + rowT('Design', visOnly(DESIGN)) : ''}</div></div>`;
+  pop.innerHTML = `<div class="mvbox wlbox"><div class="mvh"><span>${isRef ? L('연결 · 분류', 'Link · Tag') : L('연결', 'Link')} · ${L(`${ids.length}개`, `${ids.length} selected`)}</span><button type="button" class="x" aria-label="${T('닫기', 'Close')}" onclick="moveClose()">×</button></div><div class="wlrows"><div class="wlrow"><span class="lab">Works</span><div class="wpicks">${allWorkKeys().map((k) => `<button type="button" class="wpick${has(k) ? ' on' : ''}" onclick="wlinkTo('${esc(k)}')">${esc(workLabel(k))}</button>`).join('')}</div></div>${isRef ? rowT('Themes', visOnly(THEMES)) + rowT('Materials', visOnly(DESIGN)) : ''}</div></div>`;
   pop.onclick = (ev) => { if (ev.target === pop) moveClose(); };
 };
 window.wlinkTo = async (k) => {
