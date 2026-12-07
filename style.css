@@ -674,3 +674,26 @@ body.picking #toast { bottom: 84px; }
 .card .cb .t { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .arow.rrow { grid-template-columns: 110px minmax(0, 1fr) 220px 90px; }
 .arow.rrow .ak { font-size: 13px; color: #555; padding-top: 3px; }
+/* 2026.12.6 e — References 줄 보기 정돈: 제목 2줄까지, 칸 사이 넓게 */
+.arow.rrow { grid-template-columns: 110px minmax(0, 1fr) 200px 90px; column-gap: 48px; padding: 16px 0; align-items: baseline; }
+.arow.rrow .at { max-width: 620px; }
+.arow.rrow .att { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 16px; line-height: 1.55; }
+.arow.rrow .av { margin-top: 4px; }
+.arow.rrow .ak { padding-top: 0; }
+.arow.rrow .ar { justify-content: flex-end; }
+
+/* 2026.12.7 a — 적기, 질문 여러 줄, References 줄 보기 정돈 */
+.jotbtn { display: inline-block; margin: 0 0 14px; font-size: 13px; color: #111; border: 1px solid #111; border-radius: 999px; padding: 4px 12px; }
+.jotbtn:hover { background: #111; color: #fff; }
+.jot { padding-top: 28px; max-width: 760px; }
+.jot textarea { width: 100%; font-size: 17px; line-height: 1.7; padding: 16px; resize: vertical; }
+.jotto { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 14px; }
+.jotto .jb { border: 1px solid #D0D0D0; background: #fff; border-radius: 999px; padding: 7px 16px; font: inherit; font-size: 14px; cursor: pointer; color: #333; }
+.jotto .jb.on { background: #111; border-color: #111; color: #fff; }
+.jotto .jh { font-size: 12px; color: #8A8A8A; margin-left: 6px; }
+textarea.qarea { width: 100%; line-height: 1.6; resize: vertical; }
+.arow.rrow { grid-template-columns: 110px minmax(0, 560px) minmax(120px, 1fr) 90px; column-gap: 40px; padding: 16px 0; }
+.arow.rrow .att { text-align: justify; word-break: keep-all; overflow-wrap: break-word; }
+.arow.rrow .ak { text-align: center; font-size: 13px; color: #555; padding-top: 3px; }
+.arow.rrow .ar { justify-content: flex-end; }
+.jotbtn { align-self: flex-start; width: auto; font-family: inherit; }
