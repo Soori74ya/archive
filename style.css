@@ -697,3 +697,32 @@ textarea.qarea { width: 100%; line-height: 1.6; resize: vertical; }
 .arow.rrow .ak { text-align: center; font-size: 13px; color: #555; padding-top: 3px; }
 .arow.rrow .ar { justify-content: flex-end; }
 .jotbtn { align-self: flex-start; width: auto; font-family: inherit; }
+
+/* 2026.12.8 a — Memo · 정리 · 연결 사진 · 기록 목록 */
+.lang .memo { margin-left: 12px; border: 0; background: #EDEDED; color: #111; border-radius: 999px; padding: 3px 12px; font: inherit; font-size: 12px; cursor: pointer; }
+.lang .memo:hover { background: #DCDCDC; }
+.jotbtn { display: none; }
+.plus.plusl { width: auto; padding: 0 12px; border: 1px solid #111; border-radius: 999px; font-size: 13px; line-height: 30px; height: 32px; display: inline-flex; align-items: center; }
+.jatt { display: flex; gap: 10px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+.jatt .jlink { flex: 1; min-width: 200px; }
+.jatt label.btn { cursor: pointer; }
+.jthumbs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.jth { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 72px; height: 72px; background: #F2F2F2; font-size: 11px; overflow: hidden; }
+.jth img { width: 100%; height: 100%; object-fit: cover; }
+.jth button { position: absolute; top: 2px; right: 2px; border: 0; background: rgba(0,0,0,.6); color: #fff; width: 18px; height: 18px; border-radius: 50%; font-size: 11px; cursor: pointer; line-height: 1; }
+.jlab { margin-top: 22px; font-size: 12px; color: #8A8A8A; }
+.jot .jotto { margin-top: 8px; }
+.jextra { margin-top: 14px; }
+.jot .actions { margin-top: 18px; display: flex; gap: 12px; align-items: center; }
+.jot .jh { font-size: 12px; color: #8A8A8A; }
+.rows a.crow { display: grid; grid-template-columns: 44px 120px minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+.crow .cth { width: 44px; height: 44px; background: #F2F2F2; overflow: hidden; display: block; }
+.crow .cth img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.stats dd a { color: inherit; text-decoration: underline; text-decoration-color: #C8C8C8; text-underline-offset: 3px; }
+.arow.vrow { grid-template-columns: 110px minmax(0, 1fr) 200px; }
+.wlrow.mvto .wpick { background: #F4F4F4; }
+.jextra .wlrow { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 10px; align-items: start; padding: 8px 0; border-top: 1px solid #EEE; }
+.jextra .wlrow .lab { font-size: 11px; letter-spacing: .06em; color: #8A8A8A; text-transform: uppercase; padding-top: 6px; }
+.jextra .wpicks { display: flex; flex-wrap: wrap; gap: 6px; }
+.jextra .wpick { border: 0; background: #EFEFEF; color: #333; border-radius: 999px; padding: 5px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+.jextra .wpick.on { background: #111; color: #fff; }

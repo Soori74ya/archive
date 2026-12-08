@@ -144,17 +144,18 @@ function aside(current, opts = {}) {
   const nav = MENU.map(([k, en]) => `<div class="mg${k === current ? ' on' : ''}"><a href="#/${k}">${en}</a><div class="sub">${sub[k]}</div></div>`).join('');
   const pub = (ALL || []).filter((e) => e.visibility === '공개').length;
   const req = (ALL || []).filter((e) => e.visibility === '열람 신청').length;
+  const mine = (ALL || []).filter((e) => e.visibility === '나만 보기' || e.visibility === '협업자').length;
+  const vl = (v, n, ko, en) => `<a href="#/vis?v=${encodeURIComponent(v)}">${L(`${ko} ${n}`, `${en} ${n}`)}</a>`;
   const last = (ALL || []).map((e) => (e.updated || '').slice(0, 10)).sort().pop();
   const foot = isAdmin()
     ? `<span class="muted">${L('로그인됨', 'Logged in')} · <a href="#/settings">${L('설정', 'Settings')}</a> · <button onclick="logout()">${L('로그아웃', 'Log out')}</button></span>`
     : `<a href="#/access" class="muted">${L('로그인 · 열람 신청', 'Log in · Request access')}</a>`;
   return `<aside>
     <a class="name" href="#/"><span class="nw">Hwang Soo Hyun</span><br>— un/archive</a>
-    <div class="lang"><button class="${lang === 'ko' ? 'on' : ''}" onclick="setLang('ko')">KO</button><span>/</span><button class="${lang === 'en' ? 'on' : ''}" onclick="setLang('en')">EN</button></div>
+    <div class="lang"><button class="${lang === 'ko' ? 'on' : ''}" onclick="setLang('ko')">KO</button><span>/</span><button class="${lang === 'en' ? 'on' : ''}" onclick="setLang('en')">EN</button>${isAdmin() ? `<button type="button" class="memo" onclick="jotFrom()">Memo</button>` : ''}</div>
     <p class="intro${opts.home ? '' : ' hide'}"${opts.home ? '' : ' aria-hidden="true"'}>${introText()}</p>
-    ${isAdmin() ? `<a class="jotbtn" href="#/jot">+ ${L('적기', 'Jot')}</a>` : ''}
-    <nav class="menu" aria-label="메뉴">${nav}</nav>
-    <dl class="stats"><dt>${L('기록', 'Records')}</dt><dd>${L(`공개 ${pub} · 열람 신청 ${req}`, `Open ${pub} · On request ${req}`)}</dd><dt>${L('갱신', 'Updated')}</dt><dd>${esc((last || '').replace(/-/g, '.'))}</dd></dl>
+        <nav class="menu" aria-label="메뉴">${nav}</nav>
+    <dl class="stats"><dt>${L('기록', 'Records')}</dt><dd>${vl('공개', pub, '공개', 'Open')} · ${vl('열람 신청', req, '열람 신청', 'On request')}${isAdmin() ? ' · ' + vl('나만 보기', mine, '나만 보기', 'Only me') : ''}</dd><dt>${L('갱신', 'Updated')}</dt><dd>${esc((last || '').replace(/-/g, '.'))}</dd></dl>
     <div class="foot"><a href="${HOME}">soohyunhwang.com ↗</a>${foot}</div>
   </aside>`;
 }
@@ -201,7 +202,9 @@ const erow = (e) => { const ws = worksOf(e.id); const pj = e.project && projOf(e
   return `<a class="arow" href="#/e/${enc(e.id)}"><span class="ad">${esc(e.date || '')}</span><span class="at"><span class="att">${titleOf(e)}</span>${sub ? `<span class="av">${sub}</span>` : ''}</span><span class="ak">${esc(typeEn(e.type))}</span><span class="ar">${isAdmin() && e.visibility !== '공개' ? `<span class="vis">${L(esc(e.visibility), esc(VIS_EN[e.visibility] || ''))}</span>` : ''}</span></a>`; };
 const grid = (list) => (list.length ? (VIEW === 'list' ? `<div class="alist">${list.map(erow).join('')}</div>` : `<div class="grid">${list.map(card).join('')}</div>`) : `<p class="empty">${L('아직 없어요.', 'Nothing yet.')}</p>`);
 const tabBtn = (href, on, label) => `<a class="tb${on ? ' on' : ''}" href="${href}">${label}</a>`;
-const sortDate = (a, b) => String(b.date || '').localeCompare(String(a.date || '')) || String(b.created || '').localeCompare(String(a.created || ''));
+// 날짜를 어떻게 적어도(2026.4.10 · 2026.04.10 · 2026.09.) 같은 모양으로 맞춰 비교
+const normDate = (d) => { const m = String(d || '').trim().match(/^(\d{4})\s*[.\-/]?\s*(\d{1,2})?(?:\s*[.\-/]\s*(\d{1,2}))?/); if (!m) return String(d || '').trim(); return [m[1], m[2] ? String(m[2]).padStart(2, '0') : '', m[3] ? String(m[3]).padStart(2, '0') : ''].filter(Boolean).join('.'); };
+const sortDate = (a, b) => normDate(b.date).localeCompare(normDate(a.date)) || String(b.created || '').localeCompare(String(a.created || ''));
 
 // ---------- 화면들 ----------
 async function homePage() {
@@ -238,16 +241,16 @@ const threadName = (k) => (THREADS.find((t) => t[0] === k) || [, '', ''])[2];
 const qrows = (list) => (list.length ? `<div class="qrows">${list.map((q) => `<a href="#/e/${enc(q.id)}"><span class="qt">${q.locked ? esc(q.title || '') : titleOf(q)}</span><span class="qm"><span>${esc(threadName(q.sub) || 'Question')}</span><span>${esc(q.date || '')}</span></span></a>`).join('')}</div>` : `<p class="empty">${L('아직 없어요.', 'Nothing yet.')}</p>`);
 
 // 같은 날 함께 떠오른 질문은 한 묶음 (먼저 넣은 질문이 머리)
-const qBundles = (items) => { const m = new Map(); for (const e of items) { const k = e.date || ''; if (!m.has(k)) m.set(k, []); m.get(k).push(e); } return [...m.entries()].map(([d, es]) => [d, es.sort((x, y) => String(x.created || '').localeCompare(String(y.created || '')))]).sort((x, y) => y[0].localeCompare(x[0])); };
+const qBundles = (items) => { const m = new Map(); for (const e of items) { const k = normDate(e.date); if (!m.has(k)) m.set(k, []); m.get(k).push(e); } return [...m.entries()].map(([d, es]) => [d, es.sort((x, y) => String(x.created || '').localeCompare(String(y.created || '')))]).sort((x, y) => y[0].localeCompare(x[0])); };
 const qTitle = (e) => (e.locked ? esc(e.title || '') : titleOf(e));
 const qBundle = ([d, es], withWorks) => { const ws = []; const seen = new Set(); if (withWorks) for (const e of es) for (const w of worksOf(e.id)) if (!seen.has(w.key)) { seen.add(w.key); ws.push(w); }
   return `<div class="qb"><span class="qd">${esc(d)}</span><div class="qq">${es.map((e, i) => `<a href="#/e/${enc(e.id)}" class="${i ? 'sub' : 'head'}">${i ? `<span class="tr">${i === es.length - 1 ? '└' : '├'}</span>` : ''}<span class="qt">${qTitle(e)}</span></a>`).join('')}</div>${withWorks ? wstack(ws, (w) => toWork('questions', w.key)) : ''}</div>`; };
 // 작업 페이지 안의 질문 — 한 번 쓰면 Questions와 작업 페이지 두 곳에 보임
 function workQs(key) {
   const qs = (ALL || []).filter((e) => e.kind === 'question' && worksOf(e.id).some((w) => w.key === key));
-  if (!qs.length) return isAdmin() ? `<section class="wqs"><div class="wqh"><span class="lab">Questions</span><span><a class="wqmore" href="#/write?kind=question&w=${enc(key)}">+ ${L('질문 쓰기', 'Write')}</a></span></div></section>` : '';
+  if (!qs.length) return isAdmin() ? `<section class="wqs"><div class="wqh"><span class="lab">Questions</span></div></section>` : '';
   const bs = qBundles(qs); const show = bs.slice(0, 3);
-  return `<section class="wqs"><div class="wqh"><span class="lab">Questions <span class="n">${qs.length}</span></span>${isAdmin() ? `<span><a class="wqmore" href="#/write?kind=question&w=${enc(key)}">+ ${L('질문 쓰기', 'Write')}</a></span>` : ''}</div><div class="qsec">${show.map((b) => qBundle(b, false)).join('')}</div>${bs.length > show.length ? `<a class="wqall" href="#/questions?f=works&at=${encodeURIComponent(secId(key))}">${L(`질문 ${qs.length}개 모두 보기`, `All ${qs.length} questions`)} →</a>` : ''}</section>`;
+  return `<section class="wqs"><div class="wqh"><span class="lab">Questions <span class="n">${qs.length}</span></span>${isAdmin() ? `` : ''}</div><div class="qsec">${show.map((b) => qBundle(b, false)).join('')}</div>${bs.length > show.length ? `<a class="wqall" href="#/questions?f=works&at=${encodeURIComponent(secId(key))}">${L(`질문 ${qs.length}개 모두 보기`, `All ${qs.length} questions`)} →</a>` : ''}</section>`;
 }
 
 async function questionsPage(q) {
@@ -264,7 +267,7 @@ async function questionsPage(q) {
   } else if (f === 'none') { list = list.filter((e) => !worksOf(e.id).length); body = `<p class="nonehint">${L('아직 어디에도 닿지 않은 질문', 'Questions not yet tied to anything')}</p>` + qBundles(list).map((b) => qBundle(b, false)).join(''); }
   else body = qBundles(list).map((b) => qBundle(b, true)).join('');
   if (q.get('at')) afterWorksScroll(q);
-  return page('questions', `${topbar('QUESTIONS', 'questions', T('찾기 — 질문', 'Search'), '#/write?kind=question')}
+  return page('questions', `${topbar('QUESTIONS', 'questions', T('찾기 — 질문', 'Search'), null)}
     <div class="gbar">${pills('#/questions', f, [['', 'Latest'], ['works', 'Works'], ['none', 'Floating']])}</div>
     ${list.length ? `<div class="qlist">${body}</div>` : `<p class="empty">${sqv ? L('찾는 것이 없어요.', 'Nothing found.') : (f === 'none' ? L('떠 있는 것이 없어요.', 'Nothing floating.') : L('아직 없어요.', 'Nothing yet.'))}</p>`}`);
 }
@@ -288,14 +291,14 @@ async function projectsPage(q) {
   const A = await all();
   let body;
   if (!s) body = grid(A.filter((e) => e.kind === 'research').sort(sortDate));
-  else if (s === 'fragments') body = `<p class="nonehint">${L('아직 어디에도 닿지 않은 기록', 'Records not yet tied to anything')}</p>` + quickNote('') + grid(A.filter((e) => e.kind === 'research' && !e.project).sort(sortDate));
+  else if (s === 'fragments') body = `<p class="nonehint">${L('아직 어디에도 닿지 않은 기록', 'Records not yet tied to anything')}</p>` + grid(A.filter((e) => e.kind === 'research' && !e.project).sort(sortDate));
   else {
     const ps = A.filter((e) => e.kind === 'project' && e.sub === s).sort(sortDate);
     const plus = s === 'ongoing' ? plusCard('#/write?kind=project&sub=ongoing', '프로젝트 시작', 'New project') : plusCard('#/write?kind=project&sub=past', '지난 작업 더하기', 'Add past work');
     body = ps.length || isAdmin() ? `<div class="grid">${ps.map(pcard).join('')}${plus}</div>` : `<p class="empty">${L('아직 없어요.', 'Nothing yet.')}</p>`;
   }
-  const plusHref = s === 'ongoing' || s === 'past' ? `#/write?kind=project&sub=${s}` : '#/write?kind=research';
-  return page('projects', `<div class="gtop"><span class="gt">ARTISTIC RESEARCH</span><span class="gtr">${plusOnly(plusHref)}</span></div><div class="gbar">${pillRow('#/projects', 's', s, [['', 'Latest'], ...PSUBS])}${s === 'ongoing' || s === 'past' ? '' : vtog()}</div>` + body);
+  const plusHref = `#/write?kind=project&sub=${s === 'past' ? 'past' : 'ongoing'}`;
+  return page('projects', `<div class="gtop"><span class="gt">ARTISTIC RESEARCH</span><span class="gtr">${isAdmin() ? `<a class="plus plusl" href="${plusHref}">+ ${L('프로젝트', 'Project')}</a>` : ''}</span></div><div class="gbar">${pillRow('#/projects', 's', s, [['', 'Latest'], ...PSUBS])}${s === 'ongoing' || s === 'past' ? '' : vtog()}</div>` + body);
 }
 
 
@@ -325,7 +328,7 @@ async function projectPage(id, q) {
   const sketch = `<div class="sketch">${imgs.length ? `<div class="sk-imgs">${imgs.map((u) => `<img src="${esc(u)}" alt="">`).join('')}</div>` : ''}${body ? `<div class="sk-text">${esc(body)}</div>` : ''}${!imgs.length && !body ? `<p class="empty">${L('아직 없어요.', 'Nothing yet.')}</p>` : ''}</div>`;
   const mtypes = visOnly(TYPES.research).filter(([k]) => k !== 'task');
   const chipsRow = `<div class="mchips gpills"><button type="button" class="gp on" onclick="mfilter(this,'')">Latest</button>${mtypes.map(([k, , en]) => `<button type="button" class="gp" onclick="mfilter(this,'${k}')">${esc(en)}</button>`).join('')}<button type="button" class="gp" onclick="mfilter(this,'linked')">Connection${linked.length ? ' ' + linked.length : ''}</button></div>`;
-  const mgrid = `<div class="grid" id="mgrid">${mats.map((e) => card(e).replace('<a class="card"', `<a class="card" data-type="${esc(e.type)}"`)).join('')}${linked.map((e) => card(e).replace('<a class="card"', '<a class="card linked" data-type="linked"')).join('')}${plusCard(`#/write?kind=research&project=${enc(id)}`, '기록 더하기', 'Add a record')}</div>`;
+  const mgrid = `<div class="grid" id="mgrid">${mats.map((e) => card(e).replace('<a class="card"', `<a class="card" data-type="${esc(e.type)}"`)).join('')}${linked.map((e) => card(e).replace('<a class="card"', '<a class="card linked" data-type="linked"')).join('')}</div>`;
   const tgrid = `<div class="grid">${tasks.map(card).join('')}${plusCard(`#/write?kind=research&type=task&project=${enc(id)}`, '태스크 더하기', 'Add task')}</div>`;
   const step = (i, name, n) => `<button type="button" class="st s${i}" onclick="pgo(${i})">${name}${n !== null ? ` <span class="n">${n}</span>` : ''}</button>`;
   const foot = (prev, next) => `<div class="pfoot">${prev ? `<button type="button" class="btn ghost" onclick="pgo(${prev[0]})">← ${prev[1]}</button>` : '<span></span>'}${next ? `<button type="button" class="btn ghost" onclick="pgo(${next[0]})">${next[1]} →</button>` : '<span></span>'}</div>`;
@@ -338,7 +341,7 @@ async function projectPage(id, q) {
       <nav class="steps">${step(0, 'Sketch', null)}<span class="arr">→</span>${step(1, 'Process', mats.length + linked.length)}<span class="arr">→</span>${step(2, 'Tasks', tasks.length)}<span class="pgn"><span class="n0">1 / 3</span><span class="n1">2 / 3</span><span class="n2">3 / 3</span></span></nav>
       <div class="vp"><div class="trk">
         <div class="pnl">${sketch}${workQs(id)}${(() => { const pw = worksOf(id).filter((w) => !projOf(w.key)); return pw.length ? hubSec('Public Practice', pw.length, '', `<div class="hpj">${pw.map((w) => `<a href="${esc(w.href)}"><span class="att">${esc(w.name)}</span><span class="ak">${esc(workKind(w.key))}</span><span class="ext">→</span></a>`).join('')}</div>`) : ''; })()}${foot(null, [1, 'Process'])}</div>
-        <div class="pnl">${chipsRow}${quickNote(id)}${mgrid}${foot([0, 'Sketch'], [2, 'Tasks'])}</div>
+        <div class="pnl">${chipsRow}${mgrid}${foot([0, 'Sketch'], [2, 'Tasks'])}</div>
         <div class="pnl">${tgrid}${foot([1, 'Process'], null)}</div>
       </div></div>
     </section>`);
@@ -461,7 +464,11 @@ async function linksList(id) {
     if (x.url) return `<a href="${esc(x.url)}" target="_blank" rel="noopener"><span class="lab">Link</span><span>${esc(x.label || x.url)}</span><span class="m">↗</span></a>`;
     if (x.workLink) return `<a href="#/p/${enc(x.workLink)}"><span class="lab">Work</span><span>${workName(x.workLink)}</span><span class="m"></span></a>`;
     const where = x.kind === 'question' ? 'Question' : x.kind === 'term' ? 'Vocabulary' : x.kind === 'reference' ? 'Reference' : x.kind === 'project' ? 'Project' : typeEn(x.type);
-    return `<a href="${x.kind === 'project' ? '#/pj/' : '#/e/'}${enc(x.id)}"><span class="lab">${esc(where)}</span><span>${titleOf(x)}</span><span class="m">${esc(x.date || '')}</span></a>`;
+    // 누르면 그 자료의 원래 자리로: 어휘는 Vocabulary에서 펼친 화면(노트 원본 포함)
+    const full = (ALL || []).find((y) => y.id === x.id) || x;
+    const th = full.kind === 'term' ? (notesOf(full)[0] ? thumbOf(notesOf(full)[0]) || fileUrl(notesOf(full)[0]) : '') : autoThumb(full);
+    const href = x.kind === 'project' ? '#/pj/' + enc(x.id) : x.kind === 'term' ? `javascript:gword('${esc(x.id)}','${esc(secId('g:' + (full.title || full.title_en || '')))}')` : '#/e/' + enc(x.id);
+    return `<a href="${href}" class="crow"><span class="cth">${th ? `<img loading="lazy" src="${esc(th)}" alt="">` : ''}</span><span class="lab">${esc(where)}</span><span>${titleOf(x)}</span><span class="m">${esc(x.date || '')}</span></a>`;
   }).join('')}</div>`;
 }
 
@@ -560,7 +567,7 @@ function worksOf(id) {
     if (o.startsWith('work~')) { const s = o.slice(5); const w = workBy(s); seen.add(o); out.push({ key: o, name: w ? (lang === 'en' && w.en ? w.en : w.ko) : s, href: '#/p/' + enc(s) }); }
     else {
       const p = projOf(o);
-      if (p) { seen.add(o); out.push({ key: o, name: p.title || p.title_en || '', href: '#/pj/' + enc(p.id) }); continue; }
+      if (p) { seen.add(o); out.push({ key: o, name: lang === 'en' && p.title_en ? p.title_en : p.title || p.title_en || '', href: '#/pj/' + enc(p.id) }); continue; }
       // Activities의 활동(워크숍·렉처·글·영상)도 '작업'
       const a = (ALL || []).find((x) => x.id === o && x.kind === 'practice' && x.sub !== 'performance');
       if (a) { seen.add(o); out.push({ key: o, name: lang === 'en' && a.title_en ? a.title_en : a.title || a.title_en || '', href: '#/e/' + enc(a.id) }); }
@@ -584,7 +591,7 @@ let SQT = null;
 window.sq = (where, el) => { SQ[where] = el.value; clearTimeout(SQT); SQT = setTimeout(async () => { const pos = el.selectionStart; await route(); const n = document.getElementById('sq'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }, 180); };
 const searchBox = (where, ph) => `<input id="sq" class="sq" type="search" value="${esc(SQ[where])}" placeholder="${ph}" oninput="sq('${where}',this)" autocomplete="off">`;
 const hit = (e, q) => !q || [e.title, e.title_en, e.author, e.body, e.body_en].join(' ').toLowerCase().includes(q.toLowerCase());
-const topbar = (title, where, ph, plusHref) => `<div class="gtop"><span class="gt">${title}</span><span class="gtr">${searchBox(where, ph)}${isAdmin() ? `<a class="plus" href="${plusHref}" aria-label="${T('새로 쓰기', 'New')}"><span class="box">+</span></a>` : ''}</span></div>`;
+const topbar = (title, where, ph, plusHref) => `<div class="gtop"><span class="gt">${title}</span><span class="gtr">${searchBox(where, ph)}${isAdmin() && plusHref ? `<a class="plus plusl" href="${plusHref}">+ ${/type=piece/.test(plusHref) ? L('작품', 'Work') : L('활동', 'Activity')}</a>` : ''}</span></div>`;
 const pills = (base, cur, items) => `<span class="gpills">${items.map(([k, label, dashed]) => `<a class="gp${cur === k ? ' on' : ''}${dashed ? ' dash' : ''}" href="${base}${k ? (base.includes('?') ? '&' : '?') + 'f=' + k : ''}">${label}</a>`).join('')}</span>`;
 
 // ---------- Glossary ----------
@@ -599,7 +606,7 @@ function workOrder(keys) {
   const rank = (k) => { const i = projs.indexOf(k); if (i >= 0) return i; const j = wks.indexOf(k); if (j >= 0) return 1000 + j; const a = acts.indexOf(k); return a >= 0 ? 5000 + a : 9999; };
   return [...keys].sort((x, y) => rank(x) - rank(y));
 }
-const workLabel = (k) => { if (k.startsWith('work~')) { const w = workBy(k.slice(5)); return w ? (lang === 'en' && w.en ? w.en : w.ko) : k.slice(5); } const p = (ALL || []).find((x) => x.id === k); return p ? p.title || p.title_en || '' : k; };
+const workLabel = (k) => { if (k.startsWith('work~')) { const w = workBy(k.slice(5)); return w ? (lang === 'en' && w.en ? w.en : w.ko) : k.slice(5); } const p = (ALL || []).find((x) => x.id === k); return p ? (lang === 'en' && p.title_en ? p.title_en : p.title || p.title_en || '') : k; };
 const workKind = (k) => { if (k.startsWith('work~')) return 'Performance'; if (projOf(k)) return 'Project'; const a = (ALL || []).find((x) => x.id === k); const m = a && ACTS.find((x) => x[2].includes(a.sub)); return m ? m[1].replace(/s$/, '') : 'Activity'; };
 const workHref = (k) => (k.startsWith('work~') ? '#/p/' + enc(k.slice(5)) : projOf(k) ? '#/pj/' + enc(k) : '#/e/' + enc(k));
 const secId = (k) => 'w-' + String(k).replace(/[^A-Za-z0-9가-힣_-]/g, '_');
@@ -652,7 +659,7 @@ async function glossaryPage(q) {
     body = (f === 'none' ? `<p class="nonehint">${L('아직 어디에도 닿지 않은 말', 'Words not yet tied to anything')}</p>` : '') + G.map((g) => { let ini = ''; if (f === 'abc') { const i = initial(g.disp); if (i !== last) ini = i; last = i; } return glossRow(g, g.vs, ini); }).join('');
   }
   if (q.get('at')) afterWorksScroll(q);
-  return page('glossary', `${topbar('CHOREOGRAPHIC VOCABULARY', 'glossary', T('찾기 — 말, 저자, 글', 'Search'), '#/write?kind=term')}
+  return page('glossary', `${topbar('CHOREOGRAPHIC VOCABULARY', 'glossary', T('찾기 — 말, 저자, 글', 'Search'), null)}
     <div class="gbar">${pills('#/glossary', f, [['', 'Latest'], ['abc', L('ㄱ–ㅎ', 'A–Z')], ['works', 'Works'], ['none', 'Floating']])}</div>
     ${G.length ? `<div class="glist">${body}</div>` : `<p class="empty">${sqv ? L('찾는 것이 없어요.', 'Nothing found.') : (f === 'none' ? L('떠 있는 것이 없어요.', 'Nothing floating.') : L('아직 없어요.', 'Nothing yet.'))}</p>`}`);
 }
@@ -711,7 +718,7 @@ async function referencesPage(q) {
     shown = list.filter((e) => (v ? kindOf(e) === v : kindOf(e)));
   }
   const empty = `<p class="empty">${sqv ? L('찾는 것이 없어요.', 'Nothing found.') : g === 'none' ? L('떠 있는 것이 없어요.', 'Nothing floating.') : L('아직 없어요.', 'Nothing yet.')}</p>`;
-  return page('references', `${topbar('REFERENCES', 'references', T('찾기 — 제목, 저자, 메모', 'Search'), '#/write?kind=reference')}
+  return page('references', `${topbar('REFERENCES', 'references', T('찾기 — 제목, 저자, 메모', 'Search'), null)}
     <div class="gbar">${bar}${vtog()}</div>${sub}${shown.length ? hint : ''}
     ${shown.length ? rview(shown) : empty}`);
 }
@@ -777,7 +784,7 @@ window.showRev = (i) => {
   const box = document.querySelector('.revs .rvtext'); if (box) box.innerHTML = revBody(i);
 };
 async function revSection(e) {
-  if (!isAdmin() || e.kind === 'reference' || e.kind === 'term') return '';
+  if (!isAdmin() || !['draft', 'score', 'text'].includes(e.type)) return '';
   let list = [];
   try { list = await api('/entries/' + enc(e.id) + '/revisions'); } catch { list = []; }
   if (!list.length) return '';
@@ -805,7 +812,7 @@ async function entryPage(id) {
   else if (e.kind === 'practice' && e.work) { backHref = '#/p/' + enc(e.work); backLabel = workName(e.work); }
   else if (e.kind === 'practice' && e.sub) { const a = ACTS.find((x) => x[2].includes(e.sub)); if (a) { backHref = '#/activities?s=' + a[0]; backLabel = a[1]; } }
   else if (e.kind === 'question' && e.sub) { backHref = '#/questions?s=' + e.sub; backLabel = threadName(e.sub); }
-  const edit = (isAdmin() ? `<span class="vis">${L(esc(e.visibility), esc(VIS_EN[e.visibility] || ''))}</span><button type="button" class="mvbtn" onclick="moveOpen(['${enc(e.id)}'])">→ ${L('옮기기', 'Move')}</button><a href="#/edit/${enc(e.id)}">${L('고치기', 'Edit')}</a>` : '');
+  const edit = (isAdmin() ? `<span class="vis">${L(esc(e.visibility), esc(VIS_EN[e.visibility] || ''))}</span><button type="button" class="mvbtn" onclick="SEL.clear();SEL.add('${esc(e.id)}');MV.menu='';wlinkOpen()">${L('정리', 'Sort')}</button><a href="#/edit/${enc(e.id)}">${L('고치기', 'Edit')}</a>` : '');
   const head = `<section class="crumb"><div class="l"><a href="${backHref}">← ${backLabel}</a><span>/</span><span class="lab" style="font-size:13px">${esc(typeEn(e.type))}</span></div><div class="r">${edit}</div></section>
     <section class="dtitle${e.kind === 'question' ? ' dq' : ''}"><h1>${titleOf(e)}</h1><span>${e.kind === 'question' ? '' : esc(typeEn(e.type))}${e.date ? (e.kind === 'question' ? '' : ' · ') + esc(e.date) : ''}${e.kind === 'question' ? qWorks(e) : ''}</span></section>`;
   if (e.locked) {
@@ -1269,7 +1276,7 @@ function selBar() {
   if (!SEL.size) { if (bar) bar.remove(); document.body.classList.remove('picking'); return; }
   document.body.classList.add('picking');
   if (!bar) { bar = document.createElement('div'); bar.id = 'selbar'; document.body.appendChild(bar); }
-  bar.innerHTML = `<span>${L(`${SEL.size}개`, `${SEL.size} selected`)}</span><button type="button" class="btn ghost" onclick="wlinkOpen()">${location.hash.startsWith('#/references') ? L('연결 · 분류', 'Link · Tag') : L('연결', 'Link')}</button><button type="button" class="btn" onclick="moveOpen()">→ ${L('옮기기', 'Move')}</button><button type="button" class="x" aria-label="${T('고르기 취소', 'Clear')}" onclick="selClear()">×</button>`;
+  bar.innerHTML = `<span>${L(`${SEL.size}개`, `${SEL.size} selected`)}</span><button type="button" class="btn" onclick="MV.menu='';wlinkOpen()">${L('정리', 'Sort')}</button><button type="button" class="x" aria-label="${T('고르기 취소', 'Clear')}" onclick="selClear()">×</button>`;
 }
 // 고른 자료에 주제 붙이기 (모두 이미 있으면 빼기) — 되돌리기 가능
 window.themeAdd = async (k) => {
@@ -1296,12 +1303,12 @@ window.wlinkOpen = () => {
   if (!pop) { pop = document.createElement('div'); pop.id = 'mvpop'; document.body.appendChild(pop); }
   const ids = [...SEL];
   const has = (k) => ids.every((id) => worksOf(id).some((w) => w.key === k));
-  const isRef = location.hash.startsWith('#/references');
+  const isRef = ids.every((id) => ((ALL || []).find((x) => x.id === id) || {}).kind === 'reference');
   const tagOn = (k) => ids.every((id) => tagsOf((ALL || []).find((x) => x.id === id)).includes(k));
   const rowT = (name, G) => `<div class="wlrow"><span class="lab">${name}</span><div class="wpicks">${G.map(([k, ko, en]) => `<button type="button" class="wpick${tagOn(k) ? ' on' : ''}" onclick="themeAdd('${k}')">${L(ko, en)}</button>`).join('')}</div></div>`;
   const kOn = (k) => ids.every((id) => kindOf((ALL || []).find((x) => x.id === id)) === k);
   const rowK = () => `<div class="wlrow"><span class="lab">Kinds</span><div class="wpicks">${kindList().map(([k, ko, en]) => `<button type="button" class="wpick${kOn(k) ? ' on' : ''}" onclick="kindSet('${k}')">${L(ko, en)}</button>`).join('')}</div></div>`;
-  pop.innerHTML = `<div class="mvbox wlbox"><div class="mvh"><span>${isRef ? L('연결 · 분류', 'Link · Tag') : L('연결', 'Link')} · ${L(`${ids.length}개`, `${ids.length} selected`)}</span><button type="button" class="x" aria-label="${T('닫기', 'Close')}" onclick="moveClose()">×</button></div><div class="wlrows"><div class="wlrow"><span class="lab">Works</span><div class="wpicks">${allWorkKeys().map((k) => `<button type="button" class="wpick${has(k) ? ' on' : ''}" onclick="wlinkTo('${esc(k)}')">${esc(workLabel(k))}</button>`).join('')}</div></div>${isRef ? rowT('Themes', visOnly(THEMES)) + rowT('Materials', visOnly(DESIGN)) + rowK() : ''}</div></div>`;
+  pop.innerHTML = `<div class="mvbox wlbox"><div class="mvh"><span>${L('정리', 'Sort')} · ${L(`${ids.length}개`, `${ids.length} selected`)}</span><button type="button" class="x" aria-label="${T('닫기', 'Close')}" onclick="moveClose()">×</button></div><div class="wlrows"><div class="wlrow"><span class="lab">Menu</span><div class="wpicks">${MENU.map(([k, en]) => `<button type="button" class="wpick${MV.menu === k ? ' on' : ''}" onclick="MV.menu=MV.menu==='${k}'?'':'${k}';wlinkOpen()">${en}</button>`).join('')}</div></div>${MV.menu ? `<div class="wlrow mvto"><span class="lab">→</span><div class="wpicks">${moveTargets(MV.menu).map(([label], i) => `<button type="button" class="wpick" onclick="MV.ids=[...SEL];moveTo(${i})">${esc(label)}</button>`).join('')}</div></div>` : ''}${MV.menu ? '' : `<div class="wlrow"><span class="lab">Works</span><div class="wpicks">${allWorkKeys().map((k) => `<button type="button" class="wpick${has(k) ? ' on' : ''}" onclick="wlinkTo('${esc(k)}')">${esc(workLabel(k))}</button>`).join('')}</div></div>`}${isRef ? rowT('Themes', visOnly(THEMES)) + rowT('Materials', visOnly(DESIGN)) + rowK() : ''}</div></div>`;
   pop.onclick = (ev) => { if (ev.target === pop) moveClose(); };
 };
 window.wlinkTo = async (k) => {
@@ -1323,11 +1330,12 @@ window.selClear = () => { SEL.clear(); document.querySelectorAll('.card.sel').fo
 // 옮길 곳: 왼쪽 메뉴 → 오른쪽 세부
 function moveTargets(menu) {
   const A = ALL || [];
-  if (menu === 'questions') return THREADS.map(([k, , en]) => [en, { kind: 'question', type: 'question', sub: k }]);
+  const wt = (base) => [['Floating', base], ...allWorkKeys().map((k) => [workLabel(k), { ...base, link: k }])];
+  if (menu === 'questions') return wt({ kind: 'question', type: 'question', sub: '' });
   if (menu === 'projects') return [['Floating', { kind: 'research', project: null }], ...A.filter((x) => x.kind === 'project').sort(sortDate).map((x) => [(x.title || x.title_en || '') + (x.sub === 'past' ? ' · Past' : ''), { kind: 'research', project: x.id }])];
   if (menu === 'activities') return [...ACT_SUBS.filter(([k]) => k !== 'performance').map(([k, en]) => [en, { kind: 'practice', sub: k }]), ...(WORKS || []).map((w) => [`Performances › ${w.ko}`, { kind: 'practice', sub: 'performance', work: w.slug }])];
-  if (menu === 'glossary') return WHO.map(([k, en]) => [en, { kind: 'term', type: 'term', sub: k }]);
-  if (menu === 'references') return WHY.map(([k, en]) => [en, { kind: 'reference', sub: k }]);
+  if (menu === 'glossary') return wt({ kind: 'term', type: 'term', sub: 'mine' });
+  if (menu === 'references') return wt({ kind: 'reference', sub: 'curiosity' });
   return [];
 }
 let MV = { ids: [], menu: 'projects' };
@@ -1360,6 +1368,7 @@ window.moveTo = async (i) => {
       if (!list.some(([k]) => k === nb.type)) nb.type = tgt.kind === 'reference' ? 'link' : (list[0] || [null])[0];
     }
     await api('/entries/' + enc(id), { method: 'PUT', body: JSON.stringify(nb) });
+    if (tgt.link) { let cur = []; try { cur = await api('/entries/' + enc(id) + '/links'); } catch {} const items = cur.map((x) => (x.url ? { url: x.url, label: x.label } : x.workLink ? { id: 'work~' + x.workLink } : { id: x.id })); if (!items.some((it) => it.id === tgt.link)) await api('/entries/' + enc(id) + '/links', { method: 'PUT', body: JSON.stringify({ items: [...items, { id: tgt.link }] }) }); }
   }
   SEL.clear(); refresh();
   const y = window.scrollY; await route(); window.scrollTo(0, y);
@@ -1448,42 +1457,105 @@ window.qpSave = async () => {
 };
 
 
-// 적기: 먼저 쓰고, 다 쓴 뒤에 갈 곳을 고름
-let JOT = '';
-const JOT_TO = [['question', '질문', 'Question'], ['term', '말', 'Word'], ['reference', '레퍼런스', 'Reference'], ['note', '노트', 'Note']];
-const jotGuess = (t) => { const s = String(t || '').trim(); if (!s) return ''; if (/https?:\/\/\S+/.test(s)) return 'reference'; if (/[?？]\s*$/m.test(s.split('\n')[0]) || /[?？]\s*$/.test(s)) return 'question'; if (!/\n/.test(s) && s.length <= 24) return 'term'; return 'note'; };
+// Memo: 어디서든 먼저 쓰고(글·사진·링크), 다 쓴 뒤 왼쪽 메뉴 이름으로 둘 곳을 고름. 연 자리를 기억함
+let JOT = { text: '', dest: '', picked: false, works: [], project: '', themes: [], mats: [], kind: '', files: [], link: '' };
+const JOT_TO = [['question', 'Questions'], ['research', 'Artistic Research'], ['term', 'Choreographic Vocabulary'], ['reference', 'References']];
+const jotGuess = (t) => { const s = String(t || '').trim(); if (!s) return ''; if (/https?:\/\/\S+/.test(s)) return 'reference'; if (/[?？]\s*$/.test(s.split('\n')[0]) || /[?？]\s*$/.test(s)) return 'question'; if (!/\n/.test(s) && s.length <= 24) return 'term'; return 'research'; };
+window.jotFrom = () => {
+  const h = location.hash; const fresh = !JOT.text && !JOT.files.length;
+  if (fresh) {
+    JOT = { text: '', dest: '', picked: false, works: [], project: '', themes: [], mats: [], kind: '', files: [], link: '' };
+    let m;
+    if ((m = h.match(/^#\/pj\/([^?]+)/))) { JOT.dest = 'research'; JOT.project = decodeURIComponent(m[1]); JOT.picked = true; }
+    else if (h.startsWith('#/projects')) { JOT.dest = 'research'; JOT.picked = true; }
+    else if (h.startsWith('#/questions')) { JOT.dest = 'question'; JOT.picked = true; }
+    else if (h.startsWith('#/glossary')) { JOT.dest = 'term'; JOT.picked = true; }
+    else if (h.startsWith('#/references')) { JOT.dest = 'reference'; JOT.picked = true; }
+    else if ((m = h.match(/^#\/p\/([^?]+)/))) JOT.works = ['work~' + decodeURIComponent(m[1])];
+    else if ((m = h.match(/^#\/e\/([^?]+)/))) { const e = (ALL || []).find((x) => x.id === decodeURIComponent(m[1])); if (e && e.kind === 'practice' && e.sub !== 'performance') JOT.works = [e.id]; }
+  }
+  location.hash = '#/jot';
+};
+function jotExtra() {
+  const pill = (on, fn, label) => `<button type="button" class="wpick${on ? ' on' : ''}" onclick="${fn}">${esc(label)}</button>`;
+  const row = (lab, html) => `<div class="wlrow"><span class="lab">${lab}</span><div class="wpicks">${html}</div></div>`;
+  const works = row('Works', allWorkKeys().map((k) => pill(JOT.works.includes(k), `jotTog('works','${esc(k)}')`, workLabel(k))).join(''));
+  if (JOT.dest === 'question' || JOT.dest === 'term') return works;
+  if (JOT.dest === 'research') return row('Project', (ALL || []).filter((x) => x.kind === 'project').sort(sortDate).map((p) => pill(JOT.project === p.id, `jotProj('${esc(p.id)}')`, lang === 'en' && p.title_en ? p.title_en : p.title || p.title_en || '')).join('')) ;
+  if (JOT.dest === 'reference') return row('Themes', visOnly(THEMES).map(([k, ko, en]) => pill(JOT.themes.includes(k), `jotTog('themes','${k}')`, T(ko, en))).join('')) + row('Materials', visOnly(DESIGN).map(([k, ko, en]) => pill(JOT.mats.includes(k), `jotTog('mats','${k}')`, T(ko, en))).join('')) + row('Kinds', kindList().map(([k, ko, en]) => pill(JOT.kind === k, `jotKind('${k}')`, T(ko, en))).join('')) + (JOT.works.length ? works : '');
+  return '';
+}
 function jotPage() {
   if (!isAdmin()) return page('access', `<p class="empty" style="padding-top:40px">${L('로그인이 필요해요.', 'Please log in.')}</p>`);
-  const g = jotGuess(JOT);
+  const d = JOT.dest || jotGuess(JOT.text);
+  const ok = d && (JOT.text.trim() || JOT.files.length || JOT.link.trim());
   return page('jot', `<section class="jot">
-    <textarea id="jott" class="in" rows="9" placeholder="${T('떠오른 것을 먼저 적으세요. 어디에 둘지는 다 쓰고 나서 골라요.', 'Write first. Choose where it goes afterwards.')}" oninput="JOT=this.value;jotHint()">${esc(JOT)}</textarea>
-    <div class="jotto" id="jotto">${JOT_TO.map(([k, ko, en]) => `<button type="button" class="jb${g === k ? ' on' : ''}" onclick="jotSave('${k}')">${L(ko, en)}</button>`).join('')}<span class="jh">${L('모르겠으면 노트 — 나중에 옮기면 돼요', 'Not sure? Note — move it later')}</span></div>
+    <textarea id="jott" class="in" rows="8" placeholder="${T('떠오른 것을 먼저 적으세요. 어디에 둘지는 다 쓰고 나서 골라요.', 'Write first. Choose where it goes afterwards.')}" oninput="jotType(this.value)">${esc(JOT.text)}</textarea>
+    <div class="jatt"><label class="btn ghost">${L('사진 · 파일', 'Photo · File')}<input type="file" multiple accept="image/*,audio/*,application/pdf" hidden onchange="jotUp(this.files)"></label><input class="in jlink" placeholder="${T('링크 (유튜브 · 비메오 · 웹)', 'Link')}" value="${esc(JOT.link)}" oninput="JOT.link=this.value;jotBtn()"><span id="upmsg" class="msg">${JOT.files.length ? L(`${JOT.files.length}개 올림`, `${JOT.files.length} attached`) : ''}</span></div>
+    ${JOT.files.length ? `<div class="jthumbs">${JOT.files.map((u, i) => `<span class="jth">${isImg(u) ? `<img src="${esc(thumbOf(u) || fileUrl(u))}" alt="">` : esc(String(u).split('/').pop())}<button type="button" onclick="jotRm(${i})">×</button></span>`).join('')}</div>` : ''}
+    <div class="jlab">${L('어디에 둘까요', 'Where does it go')}</div>
+    <div class="jotto" id="jotto">${JOT_TO.map(([k, en]) => `<button type="button" class="jb${d === k ? ' on' : ''}" onclick="jotDest('${k}')">${en}</button>`).join('')}</div>
+    <div class="wlrows jextra">${d ? jotExtra() : ''}</div>
+    <div class="actions"><button type="button" id="jgo" class="btn" onclick="jotSave()" ${ok ? '' : 'disabled'}>${L('저장', 'Save')}</button><span class="jh">${L('분류는 안 골라도 돼요 — 나중에 [정리]에서', 'Tags are optional — sort later')}</span></div>
     <p id="msg" class="msg"></p></section>`);
 }
-window.jotHint = () => { const g = jotGuess(JOT); document.querySelectorAll('#jotto .jb').forEach((b, i) => b.classList.toggle('on', JOT_TO[i][0] === g)); };
-window.jotSave = async (k) => {
-  const s = String(JOT || '').trim(); const msg = document.getElementById('msg'); if (!s) { msg.textContent = T('먼저 적어 주세요.', 'Write something first.'); return; }
-  const lines = s.split('\n'); const first = lines[0].trim(); const rest = lines.slice(1).join('\n').trim();
-  const url = (s.match(/https?:\/\/\S+/) || [])[0] || '';
-  const base = { date: today(), files: '[]', visibility: '나만 보기' };
-  msg.textContent = T('저장하는 중…', 'Saving…');
+window.jotType = (v) => { JOT.text = v; if (!JOT.picked) { const g = jotGuess(v); if (g !== JOT.dest) { JOT.dest = g; const y = window.scrollY; route().then(() => { const t = document.getElementById('jott'); if (t) { t.focus(); t.setSelectionRange(v.length, v.length); } window.scrollTo(0, y); }); return; } } jotBtn(); };
+window.jotBtn = () => { const b = document.getElementById('jgo'); if (b) b.disabled = !((JOT.dest || jotGuess(JOT.text)) && (JOT.text.trim() || JOT.files.length || JOT.link.trim())); };
+window.jotDest = (k) => { JOT.dest = k; JOT.picked = true; route(); };
+window.jotTog = (f, k) => { const a = JOT[f]; const i = a.indexOf(k); if (i >= 0) a.splice(i, 1); else a.push(k); route(); };
+window.jotProj = (id) => { JOT.project = JOT.project === id ? '' : id; route(); };
+window.jotKind = (k) => { JOT.kind = JOT.kind === k ? '' : k; route(); };
+window.jotRm = (i) => { JOT.files.splice(i, 1); route(); };
+window.jotUp = async (list) => {
+  const msg = document.getElementById('upmsg');
+  for (const raw of [...(list || [])]) {
+    if (/^video\//.test(raw.type)) { msg.textContent = T('영상은 링크 칸에 유튜브·비메오 주소로 넣어 주세요.', 'Add videos as a link.'); continue; }
+    msg.textContent = T('올리는 중…', 'Uploading…');
+    try { const file = await F.shrink(raw); const r = await fetch(API + '/upload?name=' + encodeURIComponent(file.name), { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': file.type || 'application/octet-stream' }, body: file }); const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status); JOT.files.push(j.ref); }
+    catch (e) { msg.textContent = T('올리지 못했어요: ', 'Upload failed: ') + (e.message || e); return; }
+  }
+  route();
+};
+async function jotLink(id, keys) { if (!keys.length) return; await api('/entries/' + enc(id) + '/links', { method: 'PUT', body: JSON.stringify({ items: keys.map((k) => ({ id: k })) }) }); }
+window.jotSave = async () => {
+  const k = JOT.dest || jotGuess(JOT.text); const s = JOT.text.trim(); const msg = document.getElementById('msg');
+  if (!k) { msg.textContent = T('어디에 둘지 골라 주세요.', 'Choose where it goes.'); return; }
+  const lines = s.split('\n'); const first = (lines[0] || '').trim(); const rest = lines.slice(1).join('\n').trim();
+  const url = JOT.link.trim() || (s.match(/https?:\/\/\S+/) || [])[0] || '';
+  const base = { date: today(), files: JSON.stringify(JOT.files), visibility: '나만 보기' };
+  const tr1 = async (t) => { try { const r = await trTexts([t]); return (r && r[0]) || null; } catch { return null; } };
+  document.getElementById('jgo').disabled = true; msg.textContent = T('저장하는 중…', 'Saving…');
+  let go = '#/';
   try {
     if (k === 'question') {
-      for (const x of parseQs(s)) { let en = null; try { const t = await trTexts([x.t]); en = t && t[0]; } catch {} await api('/entries', { method: 'POST', body: JSON.stringify({ ...base, kind: 'question', type: 'question', sub: '', title: x.t, title_en: en || null }) }); }
+      const qs = parseQs(s); if (!qs.length) throw new Error(T('질문을 적어 주세요', 'Write a question'));
+      for (let i = 0; i < qs.length; i++) { const r = await api('/entries', { method: 'POST', body: JSON.stringify({ ...base, files: i ? '[]' : base.files, kind: 'question', type: 'question', sub: '', title: qs[i].t, title_en: await tr1(qs[i].t), href: i ? null : url || null }) }); await jotLink(r.id, JOT.works); }
+      go = '#/questions';
     } else if (k === 'term') {
-      let en = null; try { const t = await trTexts([first]); en = t && t[0]; } catch {}
-      await api('/entries', { method: 'POST', body: JSON.stringify({ ...base, kind: 'term', sub: 'mine', author: ME, title: first, title_en: en || null, body: rest }) });
+      const r = await api('/entries', { method: 'POST', body: JSON.stringify({ ...base, kind: 'term', sub: 'mine', author: ME, title: first, title_en: await tr1(first), body: rest, href: url || null }) }); await jotLink(r.id, JOT.works);
+      go = '#/glossary';
     } else if (k === 'reference') {
-      const t = url && first === url ? url.replace(/^https?:\/\/(www\.)?/, '').split('/')[0] : first;
-      await api('/entries', { method: 'POST', body: JSON.stringify({ ...base, kind: 'reference', sub: 'curiosity', type: url ? 'link' : 'image', title: t, body: rest || (first !== t ? first : ''), href: url || null }) });
+      const t = !first || first === url ? (url ? url.replace(/^https?:\/\/(www\.)?/, '').split('/')[0] : T('사진', 'Image')) : first;
+      const r = await api('/entries', { method: 'POST', body: JSON.stringify({ ...base, kind: 'reference', sub: 'curiosity', type: JOT.kind || (url ? 'link' : 'image'), keywords: [...JOT.themes, ...JOT.mats].join(',') || null, title: t, body: first && first !== t ? s : rest, href: url || null }) }); await jotLink(r.id, JOT.works);
+      go = '#/references';
     } else {
-      await api('/entries', { method: 'POST', body: JSON.stringify({ ...base, kind: 'research', type: 'note', title: first.slice(0, 80), body: s }) });
+      const onlyImg = !s && JOT.files.length && JOT.files.every(isImg);
+      const r = await api('/entries', { method: 'POST', body: JSON.stringify({ ...base, kind: 'research', type: onlyImg ? 'rimage' : 'note', project: JOT.project || null, title: (first || T('사진', 'Image')).slice(0, 80), body: s, href: url || null }) }); await jotLink(r.id, JOT.works);
+      go = JOT.project ? '#/pj/' + enc(JOT.project) : '#/projects?s=fragments';
     }
-    JOT = ''; refresh();
-    location.hash = { question: '#/questions', term: '#/glossary', reference: '#/references', note: '#/projects?s=fragments' }[k];
-    toast(L('적어 두었어요', 'Saved'));
-  } catch (e) { msg.textContent = T('저장하지 못했어요: ', 'Could not save: ') + (e.message || e); }
+    JOT = { text: '', dest: '', picked: false, works: [], project: '', themes: [], mats: [], kind: '', files: [], link: '' }; refresh();
+    location.hash = go; toast(L('저장했어요', 'Saved'));
+  } catch (e) { msg.textContent = T('저장하지 못했어요: ', 'Could not save: ') + (e.message || e); document.getElementById('jgo').disabled = false; }
 };
+// 공개 범위별 기록 목록 (왼쪽 아래 숫자를 누르면)
+async function visPage(q) {
+  const v = q.get('v') || '공개';
+  const A = (await all()).filter((e) => (v === '나만 보기' ? ['나만 보기', '협업자'].includes(e.visibility) : e.visibility === v) && (isAdmin() || v !== '나만 보기'));
+  const where = (e) => ({ question: 'Questions', research: 'Artistic Research', project: 'Artistic Research', practice: 'Public Practice', term: 'Choreographic Vocabulary', reference: 'References' })[e.kind] || '';
+  const rows = A.sort(sortDate).map((e) => `<a class="arow vrow" href="${e.kind === 'project' ? '#/pj/' : '#/e/'}${enc(e.id)}"><span class="ad">${esc(e.date || '')}</span><span class="at"><span class="att">${titleOf(e)}</span></span><span class="ak">${esc(where(e))}</span></a>`).join('');
+  const tabs = [['공개', 'Open'], ['열람 신청', 'On request'], ...(isAdmin() ? [['나만 보기', 'Only me']] : [])].map(([k, en]) => `<a class="gp${v === k ? ' on' : ''}" href="#/vis?v=${encodeURIComponent(k)}">${L(k, en)}</a>`).join('');
+  return page('vis', `<div class="gtop"><span class="gt">RECORDS</span></div><div class="gbar"><span class="gpills">${tabs}</span></div>${A.length ? `<div class="alist">${rows}</div>` : `<p class="empty">${L('아직 없어요.', 'Nothing yet.')}</p>`}`);
+}
 async function route() {
   const h = location.hash.replace(/^#\/?/, '');
   const [p, qs] = h.split('?');
@@ -1510,6 +1582,7 @@ async function route() {
     case 'settings': html = await settingsPage(); break;
     case 'note': html = notePage(); break;
     case 'jot': html = jotPage(); break;
+    case 'vis': html = await visPage(q); break;
     case 'qpaste': location.replace('#/write?kind=question' + (q.get('w') ? '&w=' + enc(q.get('w')) : '')); return;
     case 'write': html = await writePage(null, q); break;
     case 'edit': html = await writePage(parts[1], q); break;
